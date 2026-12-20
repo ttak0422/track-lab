@@ -9,11 +9,10 @@ Track v1 の公式スキル `track` に従い、CLI と対象 vault を確認す
 
 ノートに埋め込むツールは、HTML アセット1枚として置かれ、サンドボックス iframe の中で動く。
 このスキルは、その制約の中で成立するツールの形を定める。
-構成図や C4 のビュー切替だけが必要なら、まず公式スキル `track-markdown` の「描画フェンスの選択指針」（`DRAWING.md`）を使う。
+構成図や C4 のビュー切替だけが必要なら、まず[ダイアグラムの選び方](../track-markdown/references/DRAWING.md#ダイアグラムの選び方)を使う。
 Mermaid architecture や LikeC4 で表せる図に、手作業の SVG や独自 HTML ビューアを用意する必要はない。
 入力に応じた計算や独自の操作が必要な場合に、この HTML ツールを選ぶ。
-埋め込みの構文（`:height`、`:frame none`、リモート URL）は
-公式スキル `track-markdown` の `EMBEDS.md` の担当なので、ここでは繰り返さない。
+高さの指定やリモート URL の扱いは[埋め込みリファレンス](../track-markdown/references/EMBEDS.md#リッチ-url-埋め込み)を参照する。
 
 ## 前提条件
 

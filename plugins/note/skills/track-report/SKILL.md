@@ -54,7 +54,7 @@ Track v1 の公式スキル `track` に従い、CLI と対象 vault を確認す
    なる。解決した項目は消し、未決事項がなければ節を省く。
 5. **出典はすべて脚注に明示する。** 本文では `[^1]` のように参照し、末尾の脚注定義に
    `[タイトル](URL)` の形式で書く（`[^1]: [Title](https://…)`）。URL だけを書いてはならない。GFM の `[^label]`＋定義のみを使う。インライン脚注
-   `^[text]` は track-markdown が生成禁止にしている。脚注に実際に読んだ版・位置・取得日時を添え、保存版があればそこへもリンクする。
+   `^[text]` は [Track Markdown で非対応](../track-markdown/SKILL.md#非対応の構文)のため使わない。脚注に実際に読んだ版・位置・取得日時を添え、保存版があればそこへもリンクする。
 6. 入力に使った固定版、生成日時、処理方法と設定の識別を残す。不明値は不明とし、原文の引用と生成した解釈を区別する。Web 取得は [共通 intake 契約](../track-clip/references/knowledge-intake.md#web-の取得-snapshot-v1) に従い、取得時刻にレポート作成日を使わない。
 
 ## ワークフロー
@@ -101,10 +101,10 @@ printf 'from [[<project>]]\n\n<現時点の結論>\n\n## <節>\n\n## 未決\n\n[
 骨子を流し込んだあと、冒頭の結論から埋めていく。
 
 発見が構造的である場合、散文よりも track の豊かな構造を使う。
-図の種類と記述形式は公式スキル `track-markdown` の「描画フェンスの選択指針」（`DRAWING.md`）に従う。
+図の種類と記述形式は[ダイアグラムの選び方](../track-markdown/references/DRAWING.md#ダイアグラムの選び方)に従う。
 同じシステムの概要と内部構造を示す場合は、一つの LikeC4 モデルから必要なビューを作る方法も検討する。
-図の根拠は本文やキャプションの脚注に残し、同スキルの「図の検証」を行う。
-計測値には `viewspec` チャート、比較には表を使う。
+図の根拠は本文やキャプションの脚注に残し、[図の検証](../track-markdown/references/DRAWING.md#図の検証)を行う。
+計測値には [`viewspec` チャート](../track-markdown/references/DRAWING.md#チャート)、比較には表を使う。
 
 ### 4. 出典へリンクする
 
@@ -145,6 +145,6 @@ track export --title "<主題>"
 
 - [日本語の文章規範](../track-japanese-tech-writing/SKILL.md): 文と段落の意味、係り受け、用語、推敲。
 - [レポートの構成](../track-japanese-report-readability/SKILL.md): 結論と根拠の対応、要約、分量、構造レビュー。
-- 公式スキル `track-markdown` の「本文の表記」（`PROSE_STYLE.md`）: 日本語本文の改行、記号、強調。整形する場合に読む。
+- 日本語本文の改行、記号、強調を整える場合は[本文の表記](../track-markdown/references/PROSE_STYLE.md)を読む。
 
 通読する解説は [track-explainer](../track-explainer/SKILL.md) が担当する。読み物の緩急をレポートへ適用しない。

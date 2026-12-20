@@ -14,6 +14,12 @@ assert len(names) == len(set(names)), 'duplicate skill names collide during inst
 
 # These literals demonstrate syntax, not links to bundled resources.
 example_links = {
+    "note/skills/track-markdown/SKILL.md": {"../assets/file.png", "../assets/file.mp3", "url"},
+    "note/skills/track-markdown/references/ARCHITECTURE.md": {"../assets/orders.c4"},
+    "note/skills/track-markdown/references/DRAWING.md": {"url"},
+    "note/skills/track-markdown/references/EMBEDS.md": {
+        "src", "../assets/logo.png", "../assets/demo.html", "../assets/map.html",
+    },
     "note/skills/track-report/SKILL.md": {"URL", "<url>"},
     "note/skills/track-tool/SKILL.md": {"../assets/<tool>.html"},
 }
@@ -25,6 +31,10 @@ for marketplace in (claude_marketplace, codex_marketplace):
     assert sorted(entry['name'] for entry in marketplace['plugins']) == sorted(plugin_names)
 for name in sorted(plugin_names):
     plugin = root / 'plugins' / name
+    readme = (plugin / 'README.md').read_text()
+    listed = re.findall(r'^\|\s*\[([a-z0-9-]+)\]\(skills/\1/SKILL\.md\)', readme, re.M)
+    expected = [p.parent.name for p in skills if p.parents[2] == plugin]
+    assert sorted(listed) == sorted(expected), f'{name}: README skill table differs from package'
     claude = json.loads((plugin / '.claude-plugin/plugin.json').read_text())
     codex = json.loads((plugin / '.codex-plugin/plugin.json').read_text())
     claude_entry = next(entry for entry in claude_marketplace['plugins'] if entry['name'] == name)

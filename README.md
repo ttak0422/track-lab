@@ -5,13 +5,13 @@
 
 Track Lab adds research, writing and project workflows to **Track v1**. The
 [official Track plugin](https://github.com/ttak0422/track/tree/v1/plugins/track)
-supplies the CLI guidance, document kinds, Markdown, search, comments, source versions and migration.
-Install the official skills alongside the Lab plugins you use.
+provides six skills for CLI use, document kinds, search, comments, source versions and migration.
+Install these alongside the Lab plugins you use. Lab adds 17 skills across two plugins.
 
 | Plugin | Workflows |
 | --- | --- |
-| [note](plugins/note/) | Clip Web pages and PDFs, write reports and explainers, review recurring observations, edit Japanese prose and embed HTML tools. |
-| [task](plugins/task/) | Triage requests, plan work, run project checklists and review dated worklogs. |
+| [note](plugins/note/) (12 skills) | Write [Track Markdown](plugins/note/skills/track-markdown/SKILL.md), clip Web pages and PDFs, write reports and explainers, review recurring observations, edit Japanese prose and embed HTML tools. |
+| [task](plugins/task/) (5 skills) | Triage requests, plan work, run project checklists and review dated worklogs. |
 
 The official `track-create-note` skill chooses the document kind by purpose. For example,
 a benchmark observation goes in a **Record**. The decision that cites the observation goes
@@ -66,8 +66,10 @@ The Lab flake supports Linux (`x86_64-linux`, `aarch64-linux`) and Apple Silicon
 
 Back up local edits and check which installer owns each directory before replacing it.
 
-- `track`, `track-create-note`, `track-search-notes` and `track-markdown` moved to the
-  official plugin. Retire the old Lab copies when switching these names to Track.
+- `track`, `track-create-note` and `track-search-notes` moved to the official plugin.
+  Retire the old Lab copies when switching these names to Track.
+- Install `track-markdown` from Lab's [note plugin](plugins/note/). If an earlier Track v1
+  build supplied it, retire that copy when switching to Lab.
 - `track-timeline` and `track-timeline-interval-reports` have been retired. Remove only
   copies that came from Lab. Project checklists and worklogs remain in `task`.
 - Rebuild your agent's skill index and check that every active name appears once.
@@ -83,6 +85,7 @@ npx --yes openskills@1.5.0 install ../track/plugins/track --universal -y
 npx --yes openskills@1.5.0 install ../track-lab/plugins --universal -y
 npx --yes openskills@1.5.0 sync -y
 npx --yes openskills@1.5.0 read track-create-note
+npx --yes openskills@1.5.0 read track-markdown
 npx --yes openskills@1.5.0 read track-report
 npx --yes openskills@1.5.0 read track-task-runner
 ```
@@ -157,5 +160,5 @@ nix run .#lint -- path/to/note.md
 ```
 
 Review wording findings with [track-japanese-tech-writing](plugins/note/skills/track-japanese-tech-writing/SKILL.md)
-and the official [prose style guide](https://github.com/ttak0422/track/blob/v1/plugins/track/skills/track-markdown/references/PROSE_STYLE.md).
+and the [Track Markdown prose style guide](plugins/note/skills/track-markdown/references/PROSE_STYLE.md).
 Preserve necessary qualifications and source records when editing.

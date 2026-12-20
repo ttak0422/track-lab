@@ -13,7 +13,7 @@ description: 日本語の文と段落を執筆・推敲するときに使う。�
 
 - レポート全体の構成を作る場合は [レポートの構成](../track-japanese-report-readability/SKILL.md) を使う。結論を出す順序はそちらで決める。
 - 通読する解説の緩急を調整する場合だけ [読み物の緩急](../track-cognitive-rhythm-writing/SKILL.md) を使う。レポートには適用しない。
-- track ノートの日本語本文を新規執筆・整形する場合は公式スキル `track-markdown` の `PROSE_STYLE.md` を読む。保存手順や Markdown 構文全体を、このスキルのためだけに読む必要はない。
+- Track ノートの日本語本文を新規執筆・整形する場合は[本文の表記](../track-markdown/references/PROSE_STYLE.md)を読む。保存手順や Markdown 構文全体を、このスキルのためだけに読む必要はない。
 - 不自然な表現の直し方に迷った場合は [推敲例](references/revision-examples.md) の該当項目だけを参照する。
 
 ## 意味と確信度を保つ

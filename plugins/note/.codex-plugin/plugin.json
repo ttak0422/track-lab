@@ -1,15 +1,15 @@
 {
   "name": "note",
-  "version": "0.9.0",
-  "description": "Build on Track v1 with web and PDF clipping, research reports, watch reviews, Japanese writing guidance and embeddable tools.",
+  "version": "0.10.0",
+  "description": "Write Track Markdown, clip web pages and PDFs, prepare research reports and watch reviews, edit Japanese prose and embed tools in Track v1.",
   "author": {
     "name": "track-lab"
   },
   "skills": "./skills/",
   "interface": {
     "displayName": "Note",
-    "shortDescription": "Keep the developer and the agent on the same page in a track vault.",
-    "longDescription": "Use the Track v1 CLI and official skills to retain source material, write reports and explainers, review recurring observations, and embed tools. Install the task plugin for project checklists.",
+    "shortDescription": "Write Track Markdown and turn sources into reports and explainers.",
+    "longDescription": "Use Track Markdown to link notes, embed diagrams and build interactive tools. Work with the Track v1 CLI and official skills to retain sources, write reports and explainers, and review recurring observations. Install the task plugin for project checklists.",
     "developerName": "track-lab",
     "category": "Productivity",
     "capabilities": [

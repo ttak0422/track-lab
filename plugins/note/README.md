@@ -4,8 +4,10 @@ The `note` plugin helps turn source material into reports, explainers and recurr
 in a Track v1 vault. It also includes Japanese editing guidance that works without a vault.
 
 [Track's official plugin](https://github.com/ttak0422/track/tree/v1/plugins/track)
-maintains general CLI and Markdown guidance. The [task plugin](../task/) handles project
-checklists, implementation and worklogs. Install each skill name from one source.
+maintains the CLI and document workflows. This plugin provides
+[Track Markdown](skills/track-markdown/SKILL.md) for writing note bodies. The
+[task plugin](../task/) handles project checklists, implementation and worklogs.
+Install each skill name from one source.
 
 ## Install
 
@@ -38,6 +40,7 @@ The official skills are called by name, so their installation can live outside t
 
 | Skill | Purpose |
 | --- | --- |
+| [track-markdown](skills/track-markdown/SKILL.md) | Write Track links, heading and block anchors, embeds, diagrams, tasks and inline properties. Keep document metadata in sidecars. |
 | [track-clip](skills/track-clip/SKILL.md) | Read Web pages or local PDFs and retain source versions when asked to save them. |
 | [track-report](skills/track-report/SKILL.md) | Answer a research question with a report and citations. Revise the same report as the answer changes. |
 | [track-explainer](skills/track-explainer/SKILL.md) | Connect a topic's reports in a single explanation with a diagram and links to evidence. |
@@ -167,17 +170,19 @@ the core CLI.
 ## Writing guidance and credits
 
 The Japanese writing skills divide responsibilities between report structure, sentence
-editing and pacing. `track-report` handles saving and revision. The official
-[prose style guide](https://github.com/ttak0422/track/blob/v1/plugins/track/skills/track-markdown/references/PROSE_STYLE.md)
+editing and pacing. `track-report` handles saving and revision. The
+[Track Markdown prose style guide](skills/track-markdown/references/PROSE_STYLE.md)
 covers footnotes, punctuation, list labels and line breaks. Watch and project notes keep
 their own structure.
 
-### Imported from obsidian-skills
+### Obsidian references
 
-Steph Ango's [obsidian-skills](https://github.com/kepano/obsidian-skills) (MIT) informed two adaptations.
-`defuddle` became Lab's `track-clip` using `track-fetch-web`. `obsidian-markdown` became
-`track-markdown`, now maintained in the official Track plugin, with Track's sidecar metadata,
-inline properties, alerts and heading anchors. The CLI, Canvas and Bases skills were not imported.
+Lab adapted two skills from Steph Ango's [obsidian-skills](https://github.com/obsidianmd/obsidian-skills)
+(MIT). `obsidian-markdown` became [track-markdown](skills/track-markdown/SKILL.md) and
+`defuddle` became [track-clip](skills/track-clip/SKILL.md), which uses `track-fetch-web` for Web pages.
+The upstream skills are optional references. Neither Obsidian nor its skills are required.
+Where the formats differ, follow Track's rules for sidecar metadata, inline properties,
+alerts, heading anchors and asset paths.
 
 ### Referenced skills
 

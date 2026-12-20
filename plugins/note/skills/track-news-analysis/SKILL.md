@@ -60,7 +60,7 @@ Node.js や Codex の JavaScript 実行ツールでは直接実行しない。
 
 - 前提の検証が先: ユーザーの前提が誤りまたは不正確と判明したら、結論部の `[!IMPORTANT]` alert で
   一次ソースとともにそう述べる。判定の段落（`^premise`）を transclusion 用にアンカーする。
-- 因果、時系列、システムの構成を混同せず、公式スキル `track-markdown` の「図の選択指針」（`DRAWING.md`）で形式を選ぶ。構成を扱う場合は同スキルの `ARCHITECTURE.md` を参照する。埋め込む前に `DRAWING.md` の図の検証と `viewspec` の検証を行い、実行できなかった確認は記録する。
+- 因果、時系列、システムの構成を混同せず、[ダイアグラムの選び方](../track-markdown/references/DRAWING.md#ダイアグラムの選び方)に従う。構成を扱う場合は[構成図の例](../track-markdown/references/ARCHITECTURE.md)を参照する。埋め込む前に[図の検証](../track-markdown/references/DRAWING.md#図の検証)と [`viewspec` の検証](../track-markdown/references/DRAWING.md#チャート)を行い、実行できなかった確認は記録する。
 - 出典を添えた chart: `display: "box"` のイベントマーカーのオーバーレイは事象ごとに `url` を持ち、chart が
   そのまま証拠の索引を兼ねる。期間は帯で、過去の基準値は閾値線で示す。
 - 調査した日次系列（sweep の `daily_closes`）は、jq 一行で inline record になる。生成プログラムは不要:
