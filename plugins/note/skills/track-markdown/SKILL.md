@@ -1,18 +1,15 @@
 ---
 name: track-markdown
-description: track 固有の Markdown 構文を使うときに参照する。リンク、埋め込み、図表、タスク、メタデータを扱う。
+description: Track 固有の Markdown 構文を使うときに参照する。リンク、埋め込み、図表、チェックリスト、メタデータを扱う。
 ---
 
-# track Markdown
+# Track Markdown
 
-track のノート本文は、CommonMark に GFM（表、タスクリスト、取り消し線、戻りリンク付き脚注）を加え、さらに track 固有の小さな構成要素を載せたものです。標準的な Markdown は既知とみなし、このスキルが扱うのは差分のみです。すなわち、frontmatter なし、レベルベースの見出しアンカー、ブロックレベルのみのトランスクルージョン、そしてちょうど5種類のアラート型です。
+Track v1 で Page、Record、Journal の本文を書くときに使う。本文は通常の Markdown ファイルで、タイトルとタグは別のメタデータに保存する。他のツールと記法の意味が異なる場合は、利用中の Track の仕様を優先する。
 
-## 前提条件
+CLI と対象 vault の確認は公式スキル `track`、文書の種類と作成方法は `track-create-note`、検索は `track-search-notes` を参照する。
 
-- 真実の源として `track` CLI を使うこと。track のソースリポジトリでは `go run ./cmd/track` で代用してもかまいません。
-- ユーザーの通常の track 設定を優先すること。`TRACK_VAULT` はテストや一時的な上書き用です。
-- コマンドは1行の JSON を出力します（`export` は Markdown を出力します）。終了コード1の `{"error":...}` は失敗として扱います。
-- このスキルはノート本文の中の構文についてのものです。ノートの作成・閲覧・リネームは track-create-note / track-search-notes / track スキルの担当です。
+編集には Neovim、閲覧には `track web` を使える。埋め込みや図表の描画は表示先によって異なる。Nagi で表示する場合は、通常の Markdown で読めるリンクと、文書から解決できる相対パスを使う。
 
 ## 内部リンク（Wikilink）
 
@@ -63,14 +60,16 @@ The paragraph worth pointing at. ^explicit-links
 track では `![[image.png]]` は画像構文では**ありません**。メディアには、ボールトの唯一のトップレベル `assets/` ディレクトリを指す標準 Markdown を使います。
 
 ```sh
-track asset import "<file>"    # copies into assets/ and prints the assets/<file> reference
+track asset import ./file.png
 ```
 
 ```markdown
-![alt](assets/file.png)
+![構成図](../assets/file.png)
 ```
 
-単独の `![alt](url)` 行はリッチ埋め込みです。画像・YouTube プレイヤー・Google マップ・ツイート・PDF ビューア・Open Graph カードになります。段落内のインライン画像は通常の画像のままです。トランスクルージョンの完全な文法と埋め込みカタログは [EMBEDS.md](references/EMBEDS.md) を参照してください。
+取り込み結果の JSON から、本文には `ref`（例 `../assets/file.png`）、表紙の `track meta --image` には `vault_ref`（例 `assets/file.png`）を使う。同名ファイルがある場合も返された名前をそのまま使う。本文に `assets/file.png` と書くと Nagi は文書のディレクトリ内を探す。
+
+Track Web で単独の `![alt](url)` 行はリッチ埋め込みです。画像・YouTube プレイヤー・Google マップ・ツイート・PDF ビューア・Open Graph カードになります。段落内のインライン画像は通常の画像のままです。トランスクルージョンの完全な文法と埋め込みカタログは [EMBEDS.md](references/EMBEDS.md) を参照してください。
 
 ## アラート
 
@@ -91,46 +90,18 @@ track のコールアウトは GitHub アラートです。ちょうど5種類�
 
 この5種類以外は存在しません。他の型も、マーカーの後の独自タイトルも、折りたたみ用の `-`/`+` 修飾子もありません。`[!TYPE]` マーカーのない引用ブロックは通常の引用です。
 
-## タスク行
+## チェックリスト
 
-GFM のチェックボックス項目はタスクであり、括弧内の文字がその状態を表します。状態は**固定**の5種類から選びます。
-
-```markdown
-- [ ] TODO — not started
-- [/] DOING — in progress
-- [?] WAITING — blocked on someone else
-- [x] DONE — finished
-- [-] CANCELLED — will not happen
-```
-
-それ以外のマーカー文字はタスクではありません。行は通常のリスト項目のままです。行のどこかに置いた括弧トークンはメタデータを追加します。
-
-| トークン | 意味 |
-| --- | --- |
-| `[#A]` | 優先度。`A` が最高（任意の1文字） |
-| `[sched:2026-07-18]` | 作業を予定している日 |
-| `[due:2026-07-24]` | 期限 |
-| `[done:2026-07-09]` | 完了日。**CLI が書き込む**もので、手では書きません |
-
-日付は常に `YYYY-MM-DD` で、ボールトの表示形式には依存しません。見出しや親リスト項目にある `[n/m]` や `[p%]` のクッキーは、その下のタスク数を数えます（見出しは同じか浅いレベルの次の見出しまで数え、リスト項目はより深くインデントされた子を数えます）。
+Markdown のチェックボックスを使う。期限、保留理由、担当者が決まっていれば本文に書く。
 
 ```markdown
-### Release checklist [1/3]
+## Release checklist
 
-- [/] Write the announcement post [#A] [due:2026-07-24]
-- [ ] Refresh the screenshots [#B] [sched:2026-07-18]
-- [x] Tag the release candidate [done:2026-07-09]
+- [ ] Refresh screenshots before the release on 2026-07-18.
+- [x] Tag the release candidate.
 ```
 
-**状態マーカーを手で編集してはいけません。** `[done:]` のスタンプ、親のクッキー、サイドカーの遷移ログ、インデックスがすべて整合を保つよう、CLI を使います。
-
-```sh
-track task set --title "<note>" --line <n> --state DOING   # --line is 1-based, as reported by track search/export
-track task cycle --title "<note>" --line <n>               # advance to the next state, wrapping
-track tasks --overdue --sort priority                      # query across the vault (JSON)
-```
-
-空の ` ```taskboard ` フェンスは、ノートのタスクをかんばんボードとして描画します。フェンスの本文ではなくタスク行を読み取ります。
+Track は進捗を集計したり、完了日を付けたりしない。古いノートの独自マーカーや日付は本文としてそのまま残す。
 
 ## メタデータとプロパティ
 
@@ -138,7 +109,7 @@ track tasks --overdue --sort priority                      # query across the va
 
 ```sh
 track meta --title "<note>" --set status=draft --set rating=8
-track new --title "<title>" --tag <tag> --body "<body>"
+track new --kind page --title "設計" --tag project --body "設計メモ"
 ```
 
 散文に属するデータについては、本文中のインライン型付きプロパティがサポートされています。行全体またはリスト項目としての `key:: value`、文の途中での `[key:: value]` です。ノートレベルの事実（title, tags, icon）は代わりにサイドカーへ置きます。構造的役割を持つインライン項目が1つあります。`up:: [[Parent]]` は階層ナビゲーションのためにノートの親を宣言します。サイドカーの形、`track meta` の使い方、型付けルール、`up` リレーションについては [PROPERTIES.md](references/PROPERTIES.md) を参照してください。
@@ -147,7 +118,7 @@ track new --title "<title>" --tag <tag> --body "<body>"
 
 数式は KaTeX による LaTeX です。インラインは `$...$`、ブロックは `$$...$$`。
 
-図表やクエリなどの描画フェンスを使うときは [DRAWING.md](references/DRAWING.md) を参照する。
+図表やダッシュボードの描画フェンスを使うときは [DRAWING.md](references/DRAWING.md) を参照する。
 図の種類と記述形式は[問いから選ぶ指針](references/DRAWING.md#ダイアグラムの選び方)に従う。
 構成図には [Mermaid architecture、LikeC4、D2 の例と制約](references/ARCHITECTURE.md)がある。
 狭いカラムやテーマでの見やすさと、構文検査、描画、viewspec の検証も確認する。
@@ -171,6 +142,7 @@ track fmt --check --all    # CI check; track fmt <path> formats in place
 
 ## 非対応の構文
 
-これらはリテラルテキストとして表示されます。生成してはいけません。`%%comments%%`（代わりに `<!-- HTML comments -->` を使う）、`==highlight==`、本文中のインライン `#tags`（タグはサイドカーのみ。`#tag` は検索クエリでのみ機能する）、インライン脚注 `^[text]`（GFM の `[^label]`＋定義を使う）、サイズ付き画像 `![alt|300](url)`、そしてノートをまたぐ ` ```tasks ` や ` ```query ` ブロック（ノート自身のタスクには ` ```taskboard ` を、ボールト全体には CLI の `track tasks` / `track search` を使う）です。
+コメントには HTML の `<!-- comment -->`、脚注には GFM の `[^label]` と定義を使う。タグはメタデータに設定し、`track search --query "#tag"` で探す。本文に `%%comments%%`、`==highlight==`、インラインタグ、`^[text]`、サイズ付き画像 `![alt|300](url)` を書かない。
+コードブロック内のコマンドや検索式は例として読む。既存のコードや出力は保ち、実行や自動更新を前提にしない。
 
-音声と動画にはプレイヤーがありません。代わりにアセットへリンクします。`[label](assets/file.mp3)`。
+音声と動画にはプレイヤーがありません。代わりにアセットへリンクします。`[label](../assets/file.mp3)`。

@@ -34,7 +34,7 @@ async function runAgent(prompt, options) {
   let result = null
   const step = { id: options.label }
   try {
-    result = await agent(prompt, options)
+    result = await agent(`vault への書き込みはメインエージェントが行う。この調査では vault を変更しない。\n${prompt}`, options)
     if (result == null) throw new Error('agent returned no result')
     step.status = 'succeeded'
     step.result = result

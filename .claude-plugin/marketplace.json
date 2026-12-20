@@ -8,8 +8,8 @@
     {
       "name": "note",
       "source": "./plugins/note",
-      "description": "Notes as the shared record between developer and agent: create, search, and maintain track notes, write track-flavored Markdown, clip web pages, file research reports that stay readable in Japanese, run multi-lens news analyses and recurring daily/weekly watch loops, fold a topic's reports into one explainer note, and build single-file HTML tools a note can embed.",
-      "version": "0.8.0",
+      "description": "Write Track Markdown, clip web pages and PDFs, prepare research reports and watch reviews, edit Japanese prose and embed tools in Track v1.",
+      "version": "0.11.0",
       "author": {
         "name": "track-lab"
       },
@@ -19,8 +19,8 @@
     {
       "name": "task",
       "source": "./plugins/task",
-      "description": "Task workflows and opt-in Timeline recording backed by the track CLI.",
-      "version": "0.2.1",
+      "description": "Maintain Markdown checklists, plan pages and daily work records in Track v1.",
+      "version": "0.4.0",
       "author": {
         "name": "track-lab"
       },

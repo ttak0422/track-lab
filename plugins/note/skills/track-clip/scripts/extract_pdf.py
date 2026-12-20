@@ -121,7 +121,7 @@ def extract(input_path: Path, output_path: Path, original_path: Path, timeout: f
 
     engine = shutil.which("track-pdf-engine")
     if not engine:
-        raise ExtractionError("dependency", "xberg_missing", "track-pdf-engine must be available; use the Nix extract-pdf app")
+        raise ExtractionError("dependency", "xberg_missing", "track-pdf-engine is missing from PATH")
 
     deadline = time.monotonic() + timeout
     with tempfile.TemporaryDirectory(prefix="track-clip-pdf-") as directory:

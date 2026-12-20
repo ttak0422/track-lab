@@ -157,7 +157,7 @@ TALA でも細部の編集で図全体の配置が変わる場合があるため
 Mermaid は `.mmd` / `.mermaid`、D2 は `.d2`、LikeC4 は `.c4` / `.likec4` を対応するフェンスと同じレンダラーで描画する。
 
 ```markdown
-![注文システムのモデル](assets/orders.c4)
+![注文システムのモデル](../assets/orders.c4)
 ```
 
 この記述は [Track main `1cdb8f7`](https://github.com/ttak0422/track/tree/1cdb8f7a9950789f7fe9dd0b4de9f91d0ef5b07c) の以下を確認したもの。

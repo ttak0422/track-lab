@@ -1,0 +1,33 @@
+name: Skills
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check manifests and copied skills
+        run: python3 scripts/test-openskills-layout.py
+      - name: Exercise research workflows with offline fixtures
+        run: node scripts/check-research-workflows.mjs
+      - name: Validate web snapshot fixtures
+        run: python3 scripts/check-web-intake.py --self-test
+
+  nix:
+    runs-on: ubuntu-latest
+    # A cold build also compiles the Rust PDF engine.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v31
+      - name: Compare packaged skills with the source directories
+        run: nix build .#checks.x86_64-linux.skills --no-link -L
+      - name: Build the default Lab package and exercise Web and PDF extraction offline
+        run: nix build .#checks.x86_64-linux.track-lab --no-link -L

@@ -2,7 +2,7 @@
 """Offline rehearsal of Web snapshot-v1 consumption and fixed-version citations.
 
 The local HTTP fixture exercises the lab-side manifest consumer without calling the
-core fetcher: its SSRF guard correctly refuses loopback addresses. It uses the real,
+`track-fetch-web`: its SSRF guard correctly refuses loopback addresses. It uses the real,
 explicitly supplied track CLI for isolated note/source/cite operations.
 """
 
@@ -311,6 +311,7 @@ def run_integration(binary_path: Path, input_manifest: Path | None) -> int:
             snapshots.mkdir()
             env = {key: value for key, value in os.environ.items() if not key.startswith("TRACK_")}
             env.update(
+                HOME=str(root),
                 TRACK_CONFIG=str(root / "config.yml"),
                 TRACK_VAULT=str(vault),
                 TRACK_CACHE_DIR=str(root / "cache"),
@@ -363,9 +364,13 @@ def run_integration(binary_path: Path, input_manifest: Path | None) -> int:
                 assert "does not match" in str(error)
             assert track("notes")["notes"] == []
 
-            title = "Fixture article"
-            track("new", "--title", title, "--tag", "clip", body=text_bytes)
-            note_id = int(track("resolve", "--term", title)["note_id"])
+            def new(kind: str, title: str, tag: str, body: bytes) -> int:
+                note = track("new", "--kind", kind, "--title", title, "--tag", tag, body=body)
+                assert Path(note["path"]).resolve() == (vault / kind / f"{note['id']}.md").resolve()
+                assert track("resolve", "--term", title)["note_id"] == note["id"]
+                return int(note["id"])
+
+            note_id = new("record", "Fixture article", "clip", text_bytes)
 
             def save(manifest: dict[str, object]) -> dict[str, object]:
                 return track(
@@ -423,8 +428,10 @@ def run_integration(binary_path: Path, input_manifest: Path | None) -> int:
                 f"from [[Fixture topic 定点観測]]\n\n## 当日の動き\n{first_quote}[^1]\n\n"
                 "## 引き継ぎ\n固定版の引用を確認済み。\n\n" + citation_ref
             )
-            track("new", "--title", "Fixture research report", "--tag", "report", body=report_body.encode())
-            track("new", "--title", "20260927 fixture daily", "--tag", "daily", body=watch_body.encode())
+            report_id = new("page", "Fixture research report", "report", report_body.encode())
+            daily_id = new("record", "20260927 fixture daily", "daily", watch_body.encode())
+            links = track("backlinks", "--id", note_id)["backlinks"]
+            assert {report_id, daily_id} <= {row["note_id"] for row in links}
 
             if input_manifest is None:
                 corrected_fixture = {

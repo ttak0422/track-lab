@@ -7,8 +7,8 @@
 タグは、作成系コマンドの `--tag` フラグで設定します（複数タグはフラグを繰り返します）。`track update --clear-tags` はそれらを削除します。
 
 ```sh
-track new --title "<title>" --tag <tag> --tag <tag2> --body "<body>"
-track append --title "<title>" --tag <extra-tag> --body "<more>"
+track new --kind page --title "設計" --tag project --tag design --body "設計メモ"
+track append --title "設計" --tag review --body "レビューの記録"
 ```
 
 それ以外はすべて `track meta` を通します。
@@ -16,7 +16,7 @@ track append --title "<title>" --tag <extra-tag> --body "<more>"
 ```sh
 track meta --title "<note>"                                        # print metadata incl. props (JSON)
 track meta --title "<note>" --description "<one-line summary>"
-track meta --title "<note>" --image "assets/cover.png" --icon "<emoji>"
+track meta --title "<note>" --image "assets/cover.png" --icon "<emoji>"  # use vault_ref for the cover
 track meta --title "<note>" --set status=draft --set rating=8
 track meta --title "<note>" --set "authors=[[Ada Lovelace]], [[Alan Turing]]"
 track meta --title "<note>" --unset rating

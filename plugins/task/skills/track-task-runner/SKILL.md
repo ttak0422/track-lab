@@ -32,31 +32,29 @@ worklog ノートへ移す）と通常のコード作業（実装・検証・コ
 
 - 明示指定: ユーザーがノートを名指しした場合（タイトル / id / パス）、それを解決する。
   ```sh
-  track resolve --term "<title>"          # {"found":true,"note_id":N,"path":"…/note/<id>.md"}
+  track resolve --term "<title>"          # {"found":true,"note_id":N,"path":"…/page/<id>.md"}
   ```
 - 自動検出: intake と同じく現在のリポジトリ名をタイトルとして `resolve` し、見つからなければタイトル検索する。候補の本文を読み、対象プロジェクトとの対応を確認する。別プロジェクトのチェックリストを全 vault 検索で自動選択しない。候補が複数ある場合は特定してから実装する。
 
 現在のチェックリスト状態を得るためにノート全体を読む。
 
 ```sh
-track export --id <note_id>     # full Markdown body to stdout
+track cite --id <note_id>     # inspect body and content_hash
 ```
 
-ノートの**タイトル**も控えること。worklog ノートの命名とバックリンク記述に必要になる。
-`resolve` はタイトルを返さない。frontmatter（またはノートを見つけた `search` の結果）から読む。
+worklog の命名とバックリンクには、タスクノートのメタデータが返す `title` を使う。
 
 ```sh
-track export --id <note_id> --frontmatter | sed -n 's/^title: //p'
+track meta --id <note_id>
 ```
 
 ## 2. チェックリストを解析する
 
-`track tasks --id <note_id> --state TODO,DOING --sort priority` を本文と照合する。
-対象は `## TODO` / `## Bug` の下、または明示指定されたフラットノートのタスクリストに限定する。
-TODO (`[ ]`) は新規着手、DOING (`[/]`) は既存の差分・コミット・担当状況を確認して再開する。
-ただし機能移植・再実装への該当判定と担当分離（セクション4）は、再開時の差分・コード確認より先に行う。
-他者が作業中なら競合させず保留する。WAITING (`[?]`)、DONE (`[x]`)、CANCELLED (`[-]`) は実装しない。
-取り残された DONE は review の担当である。コードフェンス内の例は対象にしない。
+対象は `## TODO` と `## Bug` の下、または明示されたフラットノートのチェックリストに限定する。
+`- [ ]` の本文と補足を読み、保留中、取りやめ、他者の作業中、コードフェンス内の例を除く。
+`- [x]` は再実装しない。完了後の整理は review に任せる。
+以前の独自マーカーは自動変換せず、意味が不明なら保留する。
+再開時は機能移植・再実装への該当判定と担当分離（セクション4）を先に行ってから差分やコミットを確認する。
 
 親子項目は[共通規約](references/runtime.md#task-conventions)に従う。
 親は集約として残し、着手可能な子から進める。別ノートの子はリンク先を読み、依頼範囲と対象プロジェクトが一致するときだけ処理する。
@@ -80,7 +78,7 @@ TODO (`[ ]`) は新規着手、DOING (`[/]`) は既存の差分・コミット�
 
 適用時は runner を調整役とし、仕様担当と、会話履歴を継承しない新しい実装担当を別エージェントとして起動する。
 参照境界の決定、仕様の作成・受け渡し、実装・検証は同スキルに従い、以下の1〜3を置き換える。
-TODO の着手は runner が手順2の CLI 操作で記録する。
+着手の記録は runner が手順2に従って行う。
 実装担当から成果物と検証結果を受け取り、完了を確認できた場合だけ4へ進む。
 担当を分離できない場合は仕様までで止め、セクション6に従って未完了として保留する。
 
@@ -90,7 +88,7 @@ TODO の着手は runner が手順2の CLI 操作で記録する。
    読む（`track export --title "<plan note title>"`）。その **Approach** と現在のユーザー指示に従う。プランへのリンクだけで承認済みとは見なさず、
    既に得た承認は引き継ぐ。**Steps** を順に実装し、**Risks** セクションの検証を守る。
    そのうえで関連コードを読む。
-2. **実装**する。TODO なら、対象行を読み直して `track task set --id <note_id> --line <N> --state DOING --expect TODO` で着手を記録する。周囲のコードの規約に合わせる。
+2. **実装**する。[共通の編集手順](references/runtime.md#edit-a-checklist)に従い、未チェックのまま担当と着手状況を本文に短く記す。周囲のコードの規約に合わせる。
 3. **検証**する。プロジェクトの必須チェックと変更に関係する検証を行う。コマンドが不明なら
    適用される `AGENTS.md`（Claude Code では `CLAUDE.md`）や README の該当箇所を確認する。
    変更に起因する失敗を修正して再検証する。必要な検証が通るまで項目を完了扱いにしない。
@@ -105,32 +103,32 @@ TODO の着手は runner が手順2の CLI 操作で記録する。
 
 ## 5. 完了項目を worklog ノートへ移す
 
-実装・検証・コミットが済んだ項目だけを DONE にし、日付つき worklog へ移す。
+実装・検証・コミットが済んだ項目だけにチェックを入れ、日付つき worklog へ移す。
 review から使う場合は、既存の完了証拠を確認し、新しいコミットや完了日は作らない。
 worklog は元のタスクノートと同じ vault に、`YYYYMMDD <task note title>` のタイトルで1日1つ作る。
 
-1. 対象行を読み直し、runner の DOING 項目を CLI で DONE にする。既に DONE なら状態を変えず、元の `[done:]` を保つ。
-   ```sh
-   track task set --id <note_id> --line <N> --state DONE --expect DOING
-   ```
-   元の行にコミットハッシュと検証結果を短く添える。既存の証拠、リンク、子項目、補足本文は保つ。
+1. [共通の編集手順](references/runtime.md#edit-a-checklist)に従い、対象項目だけを `- [x]` とし、コミットと検証結果を短く添える。既に完了している項目は元の完了日と証拠を保つ。リンク、子項目、補足本文も保つ。
    親に未完了の子がある場合は親を移さない。完了した子を移す前に、親へ完了段階と worklog リンクを残す。
-2. worklog を冪等に開き、本文を確認する。既存ノートの場合も `## DONE` 見出しがあることを確認し、欠けていれば追加する。
+2. 元のタスクノートと同じ vault で、対象日の worklog を探す。
+   ```sh
+   track resolve --term "<YYYYMMDD> <task note title>"
+   ```
+   `found:true` なら `resolve` が返した `note_id` で `track cite --id <worklog_id>` を実行する。同じプロジェクトの worklog なら、既存のページでもそのまま使う。別用途の同名ノートには書き込まない。読み取りが完全で `found:false` の場合だけ、新しいレコードを作る。
    ```sh
    printf 'from [[<task note title>]]\n\n## DONE\n' \
-     | track open --title "<YYYYMMDD> <task note title>" --tag worklog
+     | track new --kind record --title "<YYYYMMDD> <task note title>" --tag worklog
    ```
-3. 現在の対象行番号を取り直し、項目とその配下を CLI で移す。`refile --line` の `--from` に見出しを付けない。
+   タイトル競合時は再度 `resolve` して本文を確認する。対象の worklog に `## DONE` 見出しがなければ追加する。移動先に同じ項目とコミットがあれば、移動元と照合し、二重に移さない。
+3. 両ノートを `track cite` で読み直し、保存済みの `body` から対象行の行番号を1始まりで取り直す。項目とその配下を CLI で移す。`refile --line` の `--from` に見出しを付けない。
    ```sh
-   track refile --from "<task note title>" --line <N> --to "<YYYYMMDD> <task note title>#DONE"
+   track refile --from "<task note title>" --line <N> --to "<YYYYMMDD> <task note title>##DONE"
    ```
    `refile` は移動先を書き込み検証してから移動元を更新する。失敗したら自動再試行や元行の削除をせず、両ノートを読み、どこまで保存されたか報告する。再開時も移動先に同じ出典・項目・コミットの記録がないか確認し、重複移動しない。
-4. 両ノートを `export` し、項目と補足が worklog にあり、元の項目だけが除かれたことを確認する。直接編集があれば `track reindex` する。
-   親は全必須段階と受け入れ条件を検証できた時点で、現在状態を `--expect` に指定して DONE にし、同じ手順で移す。親の進捗は完了段階と残作業の文で残す。
+4. 両ノートの `track cite` 結果を確認し、worklog に項目と補足が1回だけ入り、元の項目だけが除かれたことを確かめる。親は必要な全段階と受け入れ条件を検証できた時点で同じ手順に従って移す。
 
 ## 6. 難しい項目の保留
 
-保留する項目は未完了のまま残し、`(YYYY-MM-DD: 保留 — <reason>)` を添える。外部条件待ちは CLI で WAITING にし、待ち先を明記する。未完了の項目を DONE にしない。失敗した項目の差分を次の項目のコミットへ混ぜない。
+未チェックのまま、保留日と理由、再開できる条件を本文に短く記す。失敗した項目の差分を次の項目のコミットへ混ぜない。
 
 ## 7. 外部向けメッセージ: ボールトを知らない読者向け
 

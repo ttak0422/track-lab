@@ -7,7 +7,7 @@
 - `schema`, `batch_id`, `vault_identity`, `scope`, `mode`, `status`, `limits`, `counts`。再開をまたいでも対象数・本文を読んだノート数・提案数・経過時間の上限を累積する。
 - `targets[]` は `target_id`、`input_versions`、`dependencies[]`、`decision`、`execution_state`、`approved_operations[]` を持つ。コード入力なら repository identity と commit/作業ツリーの版を記録する。
 - 各入力・依存元は ID と revision/hash、その取得方法を記録する。版のない依存元や `unknown` は変更なしと扱わない。
-- タグ・タイトル・タスク状態など判断に用いたメタデータも版の照合対象に含める。本文 hash だけでその不変性を保証しない。TODO はノート ID と本文・周辺見出しでも再特定し、保存した行番号だけで更新しない。
+- タグやタイトルなど判断に用いたメタデータも版の照合対象に含める。本文 hash だけでその不変性を保証しない。TODO はノート ID、本文のチェック状態、項目の文と周辺見出しで再特定し、保存した行番号だけで更新しない。
 - `decision` は `proposed` / `hold` / `no_action` と根拠・参照位置を持つ。`execution_state` は `proposed` / `approved` / `in_progress` / `applied` / `verified` / `held` のいずれか。
 - 承認操作は対象 ID、操作、変更内容または移動先、承認記録、承認時の入力・依存元の版に結び付ける。一般的な「続けて」は対象操作の承認として保存しない。
 - `in_progress` の操作には試行前の版と、確認できた場合は期待する完了状態を記録する。結果不明を成功扱いしない。

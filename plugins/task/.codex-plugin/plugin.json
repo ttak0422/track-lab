@@ -1,15 +1,15 @@
 {
   "name": "task",
-  "version": "0.2.1",
-  "description": "Task workflows and opt-in Timeline recording backed by the track CLI.",
+  "version": "0.4.0",
+  "description": "Maintain Markdown checklists, plan pages and daily work records in Track v1.",
   "author": {
     "name": "track-lab"
   },
   "skills": "./skills/",
   "interface": {
     "displayName": "Task",
-    "shortDescription": "Manage checklist tasks and record selected work in Track Timeline.",
-    "longDescription": "Triage work, maintain project checklists, and move completed tasks into dated worklogs. When requested, record milestones and completed-interval reports in the selected Track Timeline project.",
+    "shortDescription": "Plan project work and move finished tasks into daily worklogs.",
+    "longDescription": "Triage requests, edit plain Markdown checklists and plan pages, and file completed items with their evidence in dated work records. Review deadlines and blockers in the text.",
     "developerName": "track-lab",
     "category": "Productivity",
     "capabilities": [
@@ -18,7 +18,7 @@
     "defaultPrompt": [
       "Use $track-task-triage to triage this TODO by size and route it.",
       "Use $track-task-runner to work through my project note's checklist.",
-      "Use $track-timeline to record progress in an existing Track Timeline project."
+      "Use $track-task-review to review completed items and overdue tasks."
     ]
   }
 }
