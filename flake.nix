@@ -13,9 +13,29 @@
       ];
       forAllSystems =
         f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      fetchTool =
+        pkgs: name:
+        let
+          tools = self.packages.${pkgs.stdenv.hostPlatform.system}.fetch-tools;
+        in
+        pkgs.runCommand name { meta.mainProgram = name; } ''
+          install -Dm755 ${tools}/bin/${name} "$out/bin/${name}"
+        '';
     in
     {
       packages = forAllSystems (pkgs: rec {
+        fetch-tools = pkgs.buildGoModule {
+          pname = "track-fetch-tools";
+          version = "0.1.0";
+          src = ./tools/fetch;
+          vendorHash = "sha256-cPoAplgJ8nhdO0rDYmyHuBiZqK1KO4NwUyToasEi6R0=";
+        };
+        track-fetch-elem = fetchTool pkgs "track-fetch-elem";
+        track-fetch-jquants = fetchTool pkgs "track-fetch-jquants";
+        track-fetch-kindle = fetchTool pkgs "track-fetch-kindle";
+        track-fetch-rss = fetchTool pkgs "track-fetch-rss";
+        track-fetch-web = fetchTool pkgs "track-fetch-web";
+
         track-lab-skills = pkgs.runCommand "track-lab-skills" { } ''
           dest="$out/share/agent-skills"
           mkdir -p "$dest"
@@ -190,6 +210,7 @@
       # Core CLI integration needs an explicitly supplied compatible track binary;
       # Nix runs the lab-side manifest tests and PDF extraction contract offline.
       checks = forAllSystems (pkgs: {
+        fetch-tools = self.packages.${pkgs.stdenv.hostPlatform.system}.fetch-tools;
         skills = pkgs.runCommand "track-lab-skills-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           python3 ${self}/scripts/test-openskills-layout.py
           dest=${self.packages.${pkgs.stdenv.hostPlatform.system}.track-lab-skills}/share/agent-skills
@@ -227,6 +248,7 @@
             self.packages.${pkgs.stdenv.hostPlatform.system}.extract-pdf
             self.packages.${pkgs.stdenv.hostPlatform.system}.pdf-engine
             pkgs.python3
+            pkgs.go
             pkgs.cargo
             pkgs.rustc
           ];

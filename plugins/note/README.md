@@ -86,7 +86,7 @@ For embedded files, use the `ref` returned by `track asset import` in the body a
   `track vault current`. For a named vault, keep the same `--vault NAME` on every operation.
   Follow the official [runtime guidance](https://github.com/ttak0422/track/blob/v1/plugins/track/skills/track/references/runtime.md)
   for CLI selection, permissions and error handling.
-- For Web clips, install Track's separate `track-fetch-web` binary. A fixed Web citation
+- For Web clips, install [Lab's `track-fetch-web`](../../README.md#fetch-tools). A fixed Web citation
   requires `--snapshot-dir` and the original and text files described by its v1 manifest.
 - For local PDFs, use Python 3 with `track-pdf-engine` on `PATH`, or the Nix
   `track-extract-pdf` wrapper. See [PDF extraction](../../README.md#pdf-extraction) for Cargo

@@ -105,6 +105,39 @@ The generated `AGENTS.md` invokes `npx openskills read`. For reproducible runs, 
 OpenSkills and its dependencies locally. Pinning only the CLI version still allows
 transitive dependency changes.
 
+## Fetch tools
+
+The [fetch tools](docs/spec/fetch.md) live in Track Lab. Existing scripts can keep
+the same command names. If you used a Track flake output such as `track-fetch-web`,
+switch that package to the Lab flake. Installing the skills alone leaves these
+binaries off your `PATH`.
+
+| Command | Input |
+| --- | --- |
+| `track-fetch-web` | Web page or local HTML file |
+| `track-fetch-elem` | JSON from the [browser extension](tools/fetch/browser-element-clip/) |
+| `track-fetch-rss` | RSS or Atom feed |
+| `track-fetch-kindle` | Kindle clippings file |
+| `track-fetch-jquants` | J-Quants daily quotes |
+
+Build the commands from this checkout with Go 1.26 or later. This example uses
+temporary binaries and a local file, without a vault or network request at runtime.
+
+```sh
+bin="$(mktemp -d)"
+go -C tools/fetch build -o "$bin/" ./cmd/...
+export PATH="$bin:$PATH"
+track-fetch-web --note tools/fetch/internal/web/testdata/minimal.html
+```
+
+For a persistent install, use `go -C tools/fetch install ./cmd/track-fetch-web`
+and put the Go installation directory on `PATH`. With Nix, choose one command
+by name or build all five with `nix build .#fetch-tools`.
+
+```sh
+nix run .#track-fetch-web -- --note tools/fetch/internal/web/testdata/minimal.html
+```
+
 ## PDF extraction
 
 Only local PDF intake needs this helper. The Python standard-library wrapper uses

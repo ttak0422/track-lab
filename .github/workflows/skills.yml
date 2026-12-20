@@ -28,3 +28,5 @@ jobs:
       - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v31
       - name: Compare packaged skills with the source directories
         run: nix build .#checks.x86_64-linux.skills --no-link -L
+      - name: Build the standalone fetch tools and run their offline Go tests
+        run: nix build .#checks.x86_64-linux.fetch-tools --no-link -L
