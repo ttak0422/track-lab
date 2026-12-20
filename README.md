@@ -52,17 +52,60 @@ instructions. For agents that read `AGENTS.md`, see [OpenSkills](#openskills).
 
 ### With Nix
 
-From the Lab checkout, build the package and inspect its contents.
+From a Lab checkout, `nix build` builds `track-lab`. It includes all 17 Lab skills,
+the five [fetch commands](#fetch-tools) and [PDF extraction](#pdf-extraction).
+To try the Web converter on a local file without installing anything, use `nix shell`.
 
 ```sh
-nix build .#track-lab-skills
+nix build
+ls result/bin
 ls result/share/agent-skills
+nix shell .#track-lab -c track-fetch-web --note tools/fetch/internal/web/testdata/minimal.html
 ```
 
-Track's `track-skills` and Lab's `track-lab-skills` both expose `share/agent-skills/`.
-The [Home Manager example](https://github.com/ttak0422/track/blob/v1/docs/spec/agent-workflows.md#with-nix-and-home-manager)
-combines them and links individual entries. The build itself leaves your agent configuration
-alone. Check out the same Git revisions recorded in `flake.lock` on machines without Nix.
+| Package | Contents |
+| --- | --- |
+| `track-lab` (default) | Lab skills and the six commands |
+| `track-lab-skills` | Only the skills under `share/agent-skills/` |
+| `fetch-tools` | All five `track-fetch-*` commands, also available individually |
+| `extract-pdf` | `track-extract-pdf` with Python and the PDF engine |
+
+If a script used `nix build` to get the linter, switch it to `nix build .#lint`.
+Plain `nix run` still runs the linter. The build leaves your agent configuration alone.
+
+#### With Home Manager
+
+Use flake inputs named `track` and `track-lab` pinned to revisions that provide these
+packages. Pass `inputs` to Home Manager through `extraSpecialArgs`. This module installs
+the Track CLI and Lab commands, then links the official and Lab skills for Codex.
+
+```nix
+{ inputs, pkgs, ... }:
+let
+  system = pkgs.stdenv.hostPlatform.system;
+  core = inputs.track.packages.${system};
+  lab = inputs.track-lab.packages.${system};
+  skills = pkgs.buildEnv {
+    name = "track-agent-skills";
+    paths = [ core.track-skills lab.track-lab-skills ];
+    pathsToLink = [ "/share/agent-skills" ];
+  };
+in
+{
+  home.packages = [ core.track-cli lab.track-lab ];
+  home.file.".agents/skills" = {
+    source = "${skills}/share/agent-skills";
+    recursive = true;
+  };
+}
+```
+
+For Claude Code, change the target to `.claude/skills`. If a marketplace already
+manages those skills, omit the `home.file` entry. You can also omit `lab.track-lab`
+from `home.packages` to use the skills without building the converters or PDF engine.
+Run `nix flake update track track-lab` in your configuration repository, review the
+lock file and apply your Home Manager generation. On machines without Nix, you can
+check out the same Git revisions and use the [manual steps](#without-nix).
 
 The Lab flake supports Linux (`x86_64-linux`, `aarch64-linux`) and Apple Silicon macOS
 (`aarch64-darwin`).

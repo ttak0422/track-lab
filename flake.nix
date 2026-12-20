@@ -1,5 +1,5 @@
 {
-  description = "track-lab: agent plugins and skills for track workflows";
+  description = "Track Lab skills, fetch tools and PDF extraction for Track workflows";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -180,7 +180,13 @@
           '';
         };
 
-        default = lint;
+        # Track owns the vault CLI. Lab only contributes its own commands and skills.
+        track-lab = pkgs.buildEnv {
+          name = "track-lab";
+          paths = [ track-lab-skills fetch-tools extract-pdf ];
+          pathsToLink = [ "/bin" "/share/agent-skills" ];
+        };
+        default = track-lab;
       });
 
       apps = forAllSystems (pkgs: rec {
@@ -204,12 +210,40 @@
           type = "app";
           program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.lint}/bin/track-lab-lint";
         };
+        # Keep the existing developer entry point for nix run.
         default = lint;
       });
 
       # Core CLI integration needs an explicitly supplied compatible track binary;
       # Nix runs the lab-side manifest tests and PDF extraction contract offline.
       checks = forAllSystems (pkgs: {
+        track-lab =
+          let
+            packages = self.packages.${pkgs.stdenv.hostPlatform.system};
+          in
+          assert packages.default == packages.track-lab;
+          pkgs.runCommand "track-lab-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+            lab=${packages.default}
+            diff -r ${packages.track-lab-skills}/share/agent-skills "$lab/share/agent-skills"
+            test ! -e "$lab/bin/track"
+            for name in elem jquants kindle rss web; do
+              test -x "$lab/bin/track-fetch-$name"
+            done
+
+            "$lab/bin/track-fetch-web" --note ${./tools/fetch/internal/web/testdata/minimal.html} > note.md
+            grep -Fq 'One short paragraph' note.md
+
+            python3 - <<'PY'
+            import runpy
+            from pathlib import Path
+            pdf = runpy.run_path("${./plugins/note/skills/track-clip/tests/test_extract_pdf.py}")["pdf"]
+            Path("input.pdf").write_bytes(pdf(["Track Lab"]))
+            PY
+            "$lab/bin/track-extract-pdf" input.pdf --text-out text.txt --original-out original.pdf
+            cmp input.pdf original.pdf
+            printf 'Track Lab\f' | cmp - text.txt
+            touch "$out"
+          '';
         fetch-tools = self.packages.${pkgs.stdenv.hostPlatform.system}.fetch-tools;
         skills = pkgs.runCommand "track-lab-skills-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           python3 ${self}/scripts/test-openskills-layout.py
