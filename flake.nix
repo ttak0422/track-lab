@@ -104,7 +104,7 @@
           pname = "track-lab-textlint";
           version = "0.1.0";
           src = ./nix/textlint;
-          npmDepsHash = "sha256-MqbJaUmH03PglLW3lxIQIM9+IFSj71vk2RFvnUlr1FA=";
+          npmDepsHash = "sha256-eVLnSAGwsJhv/k78tzp4o/p9HxH9m+R3emu5iXO8Wz8=";
           dontNpmBuild = true;
           nativeBuildInputs = [ pkgs.makeWrapper ];
           installPhase = ''
