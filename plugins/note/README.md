@@ -3,7 +3,7 @@
 The `note` plugin helps turn source material into reports, explainers and recurring reviews
 in a Track v1 vault. It also includes Japanese editing guidance that works without a vault.
 
-[Track's official plugin](https://github.com/ttak0422/track/tree/v1/plugins/track)
+[Track's official plugin](https://github.com/ttak0422/track/tree/main/plugins/track)
 maintains the CLI and document workflows. This plugin provides
 [Track Markdown](skills/track-markdown/SKILL.md) for writing note bodies. The
 [task plugin](../task/) handles project checklists, implementation and worklogs.
@@ -13,7 +13,7 @@ Install each skill name from one source.
 
 Use the [installation guide](../../README.md#installation) for plain skill folders, Nix or
 [OpenSkills](../../README.md#openskills). For native plugin installations, install the
-[official Track skills](https://github.com/ttak0422/track/blob/v1/docs/spec/agent-workflows.md#installing-skills)
+[official Track skills](https://github.com/ttak0422/track/blob/main/docs/spec/agent-workflows.md#installing-skills)
 first, then add `note` using your agent's marketplace.
 
 ### Claude Code
@@ -84,7 +84,7 @@ For embedded files, use the `ref` returned by `track asset import` in the body a
 
 - For vault operations, put the Track v1 CLI on `PATH` and confirm the target with
   `track vault current`. For a named vault, keep the same `--vault NAME` on every operation.
-  Follow the official [runtime guidance](https://github.com/ttak0422/track/blob/v1/plugins/track/skills/track/references/runtime.md)
+  Follow the official [runtime guidance](https://github.com/ttak0422/track/blob/main/plugins/track/skills/track/references/runtime.md)
   for CLI selection, permissions and error handling.
 - For Web clips, install [Lab's `track-fetch-web`](../../README.md#fetch-tools). A fixed Web citation
   requires `--snapshot-dir` and the original and text files described by its v1 manifest.

@@ -3,7 +3,7 @@
 [Track Lab](../../README.md#fetch-tools) supplies five optional commands in a standalone
 [Go module](../../tools/fetch/). Each command can run independently of the Track CLI and
 the user's vault. The tools write the `event` and `price` formats from Track's
-[Canonical Data Model](https://github.com/ttak0422/track/blob/v1/docs/spec/visualization.md#canonical-data-model).
+[Canonical Data Model](https://github.com/ttak0422/track/blob/main/docs/spec/visualization.md#canonical-data-model).
 The versioned JSONL files are the interface between the two projects.
 
 ## Contract

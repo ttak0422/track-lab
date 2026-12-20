@@ -4,7 +4,7 @@
 > Track Lab is experimental. Review changes to installed skills before updating.
 
 Track Lab adds research, writing and project workflows to **Track v1**. The
-[official Track plugin](https://github.com/ttak0422/track/tree/v1/plugins/track)
+[official Track plugin](https://github.com/ttak0422/track/tree/main/plugins/track)
 provides six skills for CLI use, document kinds, search, comments, source versions and migration.
 Install these alongside the Lab plugins you use. Lab adds 17 skills across two plugins.
 
@@ -43,7 +43,7 @@ The output directory must be new. Copy or link each **complete skill folder** in
 directory. For example, Codex uses `~/.agents/skills/` and Claude Code uses `~/.claude/skills/`.
 Keep siblings together so that references within each plugin resolve. If your binary predates
 `track skills`, take the official folders from `plugins/track/skills/` in a matching v1 checkout.
-See [Track's installation guide](https://github.com/ttak0422/track/blob/v1/docs/spec/agent-workflows.md#installing-skills)
+See [Track's installation guide](https://github.com/ttak0422/track/blob/main/docs/spec/agent-workflows.md#installing-skills)
 for a shell example that skips existing entries.
 
 Codex and Claude Code can also load the native marketplaces from the official and Lab

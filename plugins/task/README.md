@@ -71,7 +71,7 @@ plugins/task/
 
 ## Install
 
-Install the task plugin alongside the [official Track skills](https://github.com/ttak0422/track/tree/v1/plugins/track). The optional `note` plugin adds research and reporting workflows.
+Install the task plugin alongside the [official Track skills](https://github.com/ttak0422/track/tree/main/plugins/track). The optional `note` plugin adds research and reporting workflows.
 
 ### Claude Code
 
