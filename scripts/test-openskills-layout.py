@@ -12,6 +12,19 @@ assert skills, 'no skills found'
 names = [p.parent.name for p in skills]
 assert len(names) == len(set(names)), 'duplicate skill names collide during install'
 
+# A copied plugin must work with Track's document CLI. Search --query,
+# ordinary Markdown checkboxes and activity by date remain supported.
+retired = re.compile(
+    r'\btrack[ \t]+(?:--vault[ \t]+\S+[ \t]+)?'
+    r'(?:task|tasks|toggle|timeline|query|gen|event|babel|agent)\b'
+    r'|\btrack[ \t]+(?:agenda\b[^\n`]*--mode[= ]planning|graph\b[^\n`]*--orphans)'
+    r'|```(?:track-query|taskboard)\b'
+)
+for path in (root / 'plugins').rglob('*'):
+    if path.suffix in {'.md', '.yaml', '.json', '.js'} and path.is_file():
+        match = retired.search(path.read_text())
+        assert not match, f'{path}: unsupported Track feature {match[0]}'
+
 # These literals demonstrate syntax, not links to bundled resources.
 example_links = {
     "note/skills/track-markdown/SKILL.md": {"../assets/file.png", "../assets/file.mp3", "url"},

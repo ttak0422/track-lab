@@ -40,7 +40,7 @@ The official skills are called by name, so their installation can live outside t
 
 | Skill | Purpose |
 | --- | --- |
-| [track-markdown](skills/track-markdown/SKILL.md) | Write Track links, heading and block anchors, embeds, diagrams, tasks and inline properties. Keep document metadata in sidecars. |
+| [track-markdown](skills/track-markdown/SKILL.md) | Write Track links, heading and block anchors, embeds, diagrams, Markdown checklists and inline properties. Keep document metadata in sidecars. |
 | [track-clip](skills/track-clip/SKILL.md) | Read Web pages or local PDFs and retain source versions when asked to save them. |
 | [track-report](skills/track-report/SKILL.md) | Answer a research question with a report and citations. Revise the same report as the answer changes. |
 | [track-explainer](skills/track-explainer/SKILL.md) | Connect a topic's reports in a single explanation with a diagram and links to evidence. |

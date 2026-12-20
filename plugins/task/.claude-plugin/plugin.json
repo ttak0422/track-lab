@@ -1,7 +1,7 @@
 {
   "name": "task",
-  "description": "Manage Track v1 project checklists, plan pages and daily work records.",
-  "version": "0.3.0",
+  "description": "Maintain Markdown checklists, plan pages and daily work records in Track v1.",
+  "version": "0.4.0",
   "author": {
     "name": "track-lab"
   },

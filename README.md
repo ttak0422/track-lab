@@ -11,12 +11,17 @@ Install these alongside the Lab plugins you use. Lab adds 17 skills across two p
 | Plugin | Workflows |
 | --- | --- |
 | [note](plugins/note/) (12 skills) | Write [Track Markdown](plugins/note/skills/track-markdown/SKILL.md), clip Web pages and PDFs, write reports and explainers, review recurring observations, edit Japanese prose and embed HTML tools. |
-| [task](plugins/task/) (5 skills) | Triage requests, plan work, run project checklists and review dated worklogs. |
+| [task](plugins/task/) (5 skills) | Triage requests, maintain Markdown checklists, work through open items and review dated worklogs. |
 
 The official `track-create-note` skill chooses the document kind by purpose. For example,
 a benchmark observation goes in a **Record**. The decision that cites the observation goes
 in a **Page**. The same rule applies to people and agents. Explicit choices take priority,
 and existing documents keep their kind.
+
+The [task plugin](plugins/task/README.md#conventions) works with plain Markdown checkboxes.
+It reads the current note, checks the intended change and writes the revised Markdown.
+Leave older markers and dates in place. Activity by date is available through `track agenda`.
+The reader displays saved notes without running code or evaluating saved note queries.
 
 ## Installation
 
