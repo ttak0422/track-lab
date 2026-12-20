@@ -32,7 +32,7 @@ worklog ノートへ移す）と通常のコード作業（実装・検証・コ
 
 - 明示指定: ユーザーがノートを名指しした場合（タイトル / id / パス）、それを解決する。
   ```sh
-  track resolve --term "<title>"          # {"found":true,"note_id":N,"path":"…/note/<id>.md"}
+  track resolve --term "<title>"          # {"found":true,"note_id":N,"path":"…/page/<id>.md"}
   ```
 - 自動検出: intake と同じく現在のリポジトリ名をタイトルとして `resolve` し、見つからなければタイトル検索する。候補の本文を読み、対象プロジェクトとの対応を確認する。別プロジェクトのチェックリストを全 vault 検索で自動選択しない。候補が複数ある場合は特定してから実装する。
 
@@ -42,11 +42,10 @@ worklog ノートへ移す）と通常のコード作業（実装・検証・コ
 track export --id <note_id>     # full Markdown body to stdout
 ```
 
-ノートの**タイトル**も控えること。worklog ノートの命名とバックリンク記述に必要になる。
-`resolve` はタイトルを返さない。frontmatter（またはノートを見つけた `search` の結果）から読む。
+worklog の命名とバックリンクには、タスクノートのメタデータが返す `title` を使う。
 
 ```sh
-track export --id <note_id> --frontmatter | sed -n 's/^title: //p'
+track meta --id <note_id>
 ```
 
 ## 2. チェックリストを解析する
@@ -115,17 +114,22 @@ worklog は元のタスクノートと同じ vault に、`YYYYMMDD <task note ti
    ```
    元の行にコミットハッシュと検証結果を短く添える。既存の証拠、リンク、子項目、補足本文は保つ。
    親に未完了の子がある場合は親を移さない。完了した子を移す前に、親へ完了段階と worklog リンクを残す。
-2. worklog を冪等に開き、本文を確認する。既存ノートの場合も `## DONE` 見出しがあることを確認し、欠けていれば追加する。
+2. 元のタスクノートと同じ vault で、対象日の worklog を探す。
+   ```sh
+   track resolve --term "<YYYYMMDD> <task note title>"
+   ```
+   `found:true` なら `resolve` が返した `note_id` で `track export --id <worklog_id>` を実行する。同じプロジェクトの worklog なら、既存のページでもそのまま使う。別用途の同名ノートには書き込まない。読み取りが完全で `found:false` の場合だけ、新しいレコードを作る。
    ```sh
    printf 'from [[<task note title>]]\n\n## DONE\n' \
-     | track open --title "<YYYYMMDD> <task note title>" --tag worklog
+     | track new --kind record --title "<YYYYMMDD> <task note title>" --tag worklog
    ```
+   タイトル競合時は再度 `resolve` して本文を確認する。対象の worklog に `## DONE` 見出しがなければ追加する。移動先に同じ項目とコミットがあれば、移動元と照合し、二重に移さない。
 3. 現在の対象行番号を取り直し、項目とその配下を CLI で移す。`refile --line` の `--from` に見出しを付けない。
    ```sh
    track refile --from "<task note title>" --line <N> --to "<YYYYMMDD> <task note title>#DONE"
    ```
    `refile` は移動先を書き込み検証してから移動元を更新する。失敗したら自動再試行や元行の削除をせず、両ノートを読み、どこまで保存されたか報告する。再開時も移動先に同じ出典・項目・コミットの記録がないか確認し、重複移動しない。
-4. 両ノートを `export` し、項目と補足が worklog にあり、元の項目だけが除かれたことを確認する。直接編集があれば `track reindex` する。
+4. 両ノートを `export` し、項目と補足が worklog にあり、元の項目だけが除かれたことを確認する。直接編集があれば[実行環境](references/runtime.md)に従い対象 vault を再インデックスする。
    親は全必須段階と受け入れ条件を検証できた時点で、現在状態を `--expect` に指定して DONE にし、同じ手順で移す。親の進捗は完了段階と残作業の文で残す。
 
 ## 6. 難しい項目の保留

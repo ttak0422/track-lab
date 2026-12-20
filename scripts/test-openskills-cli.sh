@@ -22,18 +22,13 @@ test -f .agent/skills/retired-test-skill/SKILL.md
 rm .agent/skills/track-task-runner/obsolete-test-file
 rm -rf .agent/skills/retired-test-skill
 rm -rf "$tmp/source"
-for skill in track-task-runner track-timeline track-timeline-interval-reports; do
+for source in "$root"/plugins/*/skills/*/SKILL.md; do
+  dir="$(dirname "$source")"
+  skill="$(basename "$dir")"
   npx --offline --yes openskills@1.5.0 read "$skill" > "$tmp/$skill.txt"
-  grep -q "name: $skill" "$tmp/$skill.txt"
-done
-test -f .agent/skills/track-timeline-interval-reports/../track-timeline/SKILL.md
-grep -Fq '[track-timeline skill](../track-timeline/SKILL.md)' "$tmp/track-timeline-interval-reports.txt"
-grep -Fq '[results, blockers, and next steps](references/progress.md)' "$tmp/track-timeline.txt"
-progress_ref=.agent/skills/track-timeline/references/progress.md
-test -f "$progress_ref" && test ! -L "$progress_ref"
-cmp "$root/plugins/task/skills/track-timeline/references/progress.md" "$progress_ref"
-for skill in track-timeline track-timeline-interval-reports; do
-  test -f ".agent/skills/$skill/agents/openai.yaml"
+  grep -Fxq "name: $skill" "$tmp/$skill.txt"
+  # The installer writes its own metadata next to each copied SKILL.md.
+  diff -r -x .openskills.json "$dir" ".agent/skills/$skill"
 done
 npx --offline --yes openskills@1.5.0 sync -y
 grep -q 'Existing project instructions.' AGENTS.md

@@ -5,7 +5,7 @@ description: 複数の track レポートを、全体像と出典への導線を
 
 # track explainer
 
-CLI を使う前に[実行環境](../track/references/runtime.md)を読む。
+Track v1 の公式スキル `track` に従い、CLI と対象 vault を確認する。
 
 report note は情報量に最適化されている。人間が日常的に開くのはそれではない。
 **explainer note は、あるテーマについて人間が既定で見る唯一の面**であり、report 群はその裏側のソースになる。
@@ -48,8 +48,8 @@ report が「調べた結果の記録」なら、explainer は「そのテーマ
 ### 1. 対象を集める
 
 ```sh
-track search --query "#explainer <topic>"    # 既存の面があれば更新する
-track search --query "#report <topic>"       # 素材
+track search --scope title --query "#explainer <topic>"    # 既存の面があれば更新する
+track search --scope title --query "#report <topic>"       # 素材
 ```
 
 既存の explainer があるなら、追記ではなく**作り直す**ほうが速いことが多い。追記を重ねると、
@@ -64,9 +64,9 @@ report ごとに節を作らない。読者が理解する順に主題を並べ�
 
 ### 3. 図を一つ置く
 
-全体像は主題の問いに合う図を一つ置く。図の種類、記述形式、意味と見やすさの確認は[描画フェンスの選択指針](../track-markdown/references/DRAWING.md#ダイアグラムの選び方)に従う。
+全体像は主題の問いに合う図を一つ置く。図の種類、記述形式、意味と見やすさの確認は公式スキル `track-markdown` の「描画フェンスの選択指針」（`DRAWING.md`）に従う。
 同じシステムの粒度を切り替えるなら LikeC4 の概要ビューを入口にし、詳細ビューの表示名を本文に案内する。
-記法は[構成図の例](../track-markdown/references/ARCHITECTURE.md)、描画の確認は[図の検証](../track-markdown/references/DRAWING.md#図の検証)を参照する。
+構成図の例は同スキルの `ARCHITECTURE.md`、描画の確認は `DRAWING.md` の「図の検証」を参照する。
 別の関係を説明する必要があれば図を追加する。
 
 図を置いたら、図が示す内容を読み上げるだけの本文を消す。図を理解するための説明は残す。
@@ -97,9 +97,11 @@ report ごとに節を作らない。読者が理解する順に主題を並べ�
 
 ## 形
 
+`track-search-notes` で同じテーマの解説を探す。既存ならその ID を更新する。新規作成は `track-create-note` に従い、種類の指定がなければ複数の資料をつなぐ解説を `page` にする。
+
 ```sh
 printf '## 全体像\n\n## いま未解決なもの\n\n## ソース\n' \
-  | track new --title "<topic>" --tag explainer
+  | track new --kind page --title "<topic>" --tag explainer
 ```
 
 タイトルはテーマ名そのもの。report と同じく日付を付けず、内容を更新し続ける。

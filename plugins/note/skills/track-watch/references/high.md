@@ -19,7 +19,9 @@ Workflow ツールが提供される環境では、スキル直下の [weekly-wo
 `week_digest`、`assumptions: [{text, checked, trigger, due}]` を渡してもよい。`due` は点検期限切れまたはトリガー発火を示す。
 このスクリプトは Workflow ランタイム専用で、Node.js や Codex の JavaScript 実行ツールでは直接実行しない。
 `execution` と完了ごとのログを引き継ぎへ取り込む。打ち切った前提や失敗した段階を未確認として残し、再開時は保存済み結果から必要な段階だけ個別に実行する。スクリプト自体に自動再開はない。
-Stress と Forecast の `source_provenance` には、snapshot manifest の取得時刻・日時精度と `track cite` で固定確認した ID・版・位置・ハッシュ・引用を含める。旧 CLI や引用未検証の入力は `citation_verified:false` と制限を記録し、取得時刻を補わない。
+Stress と Forecast の `source_provenance` を集約し、固定版の ID・版・位置・ハッシュ・引用を照合する。
+新しい取得物は `manifest_path` を受け取り、メインエージェントが [共通 intake 契約](../../track-clip/references/knowledge-intake.md#web-の取得-snapshot-v1) に従って検証する。保存対象を URL とハッシュで照合し、同じ資料への書き込みを直列に行う。新規の根拠は原則 `record` に保存し、`track source save` の返した ID と版で `track cite` を確認してから週次レビューに引用する。
+取得物を参照できない場合や引用未検証の入力は `citation_verified:false` と制限を記録し、取得時刻を補わない。
 
 結果はウィークリーノートの追加セクションに置かれる。`## 暗黙の前提の洗い出し`、
 `## シナリオ(前提が壊れたら)`、`## 予想(反証条件つき)`。新規の前提はレジスタへ加え、実際に照合できたものだけに `[checked::]` 日付を付ける。発掘のみ・打ち切り・照合失敗は未確認とする。

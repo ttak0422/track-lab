@@ -5,16 +5,15 @@ description: 「調査して」「調べて」「reportして」「レポート�
 
 # Track Report
 
-CLI を使う前に[実行環境](../track/references/runtime.md)を読む。
-資料と生成物の記録は[出典と時点の契約](../track/references/knowledge-intake.md)に従う。
+Track v1 の公式スキル `track` に従い、CLI と対象 vault を確認する。
+資料と生成物の記録は[出典と時点の契約](../track-clip/references/knowledge-intake.md)に従う。
 
 ユーザーから依頼された調査は2つのものを生む。会話の中の答えと、残す価値のある発見である。
 このスキルは後者を扱う。レポートノートは**開発者とエージェントの共有記録**であると同時に
 **成果物**である。常に「現時点の答え」として読める状態に保つ。同じ質問をする次の人（人間でも
 エージェントでも）は、過去の経緯を読み比べて最新を推測する代わりに、その1枚だけを読む。
 
-ノート作成の信頼できる情報源として `track` CLI を使う。track のソースリポジトリ内では
-`go run ./cmd/track` が `track` の代わりとして使える。
+既存レポートの検索は `track-search-notes`、種類の選択と更新は `track-create-note` に従う。ユーザーの指定がなければ、複数の根拠から導いた結論を `page` にまとめる。
 
 ## いつレポートを書くか
 
@@ -56,7 +55,7 @@ CLI を使う前に[実行環境](../track/references/runtime.md)を読む。
 5. **出典はすべて脚注に明示する。** 本文では `[^1]` のように参照し、末尾の脚注定義に
    `[タイトル](URL)` の形式で書く（`[^1]: [Title](https://…)`）。URL だけを書いてはならない。GFM の `[^label]`＋定義のみを使う。インライン脚注
    `^[text]` は track-markdown が生成禁止にしている。脚注に実際に読んだ版・位置・取得日時を添え、保存版があればそこへもリンクする。
-6. 入力に使った固定版、生成日時、処理方法と設定の識別を残す。不明値は不明とし、原文の引用と生成した解釈を区別する。Web 取得は [共通 intake 契約](../track/references/knowledge-intake.md#web-の取得-snapshot-v1) に従い、取得時刻にレポート作成日を使わない。
+6. 入力に使った固定版、生成日時、処理方法と設定の識別を残す。不明値は不明とし、原文の引用と生成した解釈を区別する。Web 取得は [共通 intake 契約](../track-clip/references/knowledge-intake.md#web-の取得-snapshot-v1) に従い、取得時刻にレポート作成日を使わない。
 
 ## ワークフロー
 
@@ -69,7 +68,7 @@ CLI を使う前に[実行環境](../track/references/runtime.md)を読む。
 ### 2. 既存のレポートを確認する
 
 ```sh
-track search --query "#report <topic keywords>"
+track search --scope title --query "#report <topic keywords>"
 ```
 
 既存ノートがあるときは、状況で分岐する。
@@ -80,10 +79,10 @@ track search --query "#report <topic keywords>"
 | 同じ問いで、答えが変わらない | 触らない。会話の中で答えればよい |
 | 同じ主題の別の問い | 新しいノートを作り、相互にリンクする |
 
-改訂は本文全体の置換で行う。
+改訂は本文全体の置換で行う。`$report_id` には同じ問いのレポートだと確認した ID を使う。
 
 ```sh
-track update --title "<主題>" < revised-body.md
+track update --id "$report_id" < revised-body.md
 ```
 
 改訂では、結論が変わる場合に冒頭も直し、主張が変わった節を置換する。
@@ -95,16 +94,16 @@ track update --title "<主題>" < revised-body.md
 
 ```sh
 printf 'from [[<project>]]\n\n<現時点の結論>\n\n## <節>\n\n## 未決\n\n[^1]: [Title](<url>)\n' \
-  | track new --title "<主題>" --tag report
+  | track new --kind page --title "<主題>" --tag report
 ```
 
 タグ `report` を付け、`from [[<project>]]` 行で属するプロジェクトまたは主題ノートへリンクする。
 骨子を流し込んだあと、冒頭の結論から埋めていく。
 
 発見が構造的である場合、散文よりも track の豊かな構造を使う。
-図の種類と記述形式は[描画フェンスの選択指針](../track-markdown/references/DRAWING.md#ダイアグラムの選び方)に従う。
+図の種類と記述形式は公式スキル `track-markdown` の「描画フェンスの選択指針」（`DRAWING.md`）に従う。
 同じシステムの概要と内部構造を示す場合は、一つの LikeC4 モデルから必要なビューを作る方法も検討する。
-図の根拠は本文やキャプションの脚注に残し、[図の検証](../track-markdown/references/DRAWING.md#図の検証)を行う。
+図の根拠は本文やキャプションの脚注に残し、同スキルの「図の検証」を行う。
 計測値には `viewspec` チャート、比較には表を使う。
 
 ### 4. 出典へリンクする
@@ -113,21 +112,14 @@ printf 'from [[<project>]]\n\n<現時点の結論>\n\n## <節>\n\n## 未決\n\n[
 
 - 出典は本文中の脚注参照（`[^1]` 等）から末尾の脚注定義へ解決する。`[タイトル](URL)` の形式で書く。
 - Web 資料は要求 URL と最終 URL を区別し、`track source save` が返した ID・版を `track cite` に渡す。`pinned:true`、版全体の内容ハッシュ、位置、返却本文を確認し、脚注に固定ノート、版、読んだ位置、引用断片、保存本文・取得原本・抽出本文の各ハッシュ、抽出方法、manifest の `retrieved_at`、公表・更新日時の raw 値・精度・timestamp を残す。`timestamp:null` もそのまま扱い、公表・更新日時を取得日時に代用しない。
-- `from [[<project>]]` の行がプロジェクトノートにバックリンクを与える。`track backlinks --title
-  "<project>"` で確認する。
+- `from [[<project>]]` の行がプロジェクトノートにバックリンクを与える。`track resolve --term "<project>"` の `note_id` を使い、`track backlinks --id <project-id>` でレポートの ID を確認する。
 - レポートがプロジェクトノートのチェックリスト項目に答えるなら、その行からリンクする。
   `- [ ] <item> → [[<主題>]]`。
 
-### 5. 再インデックスする
+### 5. トピックの explainer を更新する
 
 ```sh
-track reindex
-```
-
-### 6. トピックの explainer を更新する
-
-```sh
-track search --query "#explainer <topic>"
+track search --scope title --query "#explainer <topic>"
 ```
 
 そのトピックに explainer ノート（人間がレポートの代わりに開くページ）があるなら、そこからこの
@@ -153,6 +145,6 @@ track export --title "<主題>"
 
 - [日本語の文章規範](../track-japanese-tech-writing/SKILL.md): 文と段落の意味、係り受け、用語、推敲。
 - [レポートの構成](../track-japanese-report-readability/SKILL.md): 結論と根拠の対応、要約、分量、構造レビュー。
-- [本文の表記](../track-markdown/references/PROSE_STYLE.md): 日本語本文の改行、記号、強調。整形する場合に読む。
+- 公式スキル `track-markdown` の「本文の表記」（`PROSE_STYLE.md`）: 日本語本文の改行、記号、強調。整形する場合に読む。
 
 通読する解説は [track-explainer](../track-explainer/SKILL.md) が担当する。読み物の緩急をレポートへ適用しない。

@@ -73,11 +73,7 @@ track refile --from "<title>#<heading>" --to "<other>#<heading>"
 
 ## 6. 再インデックスして報告する
 
-検索・リンク・バックリンクが一貫するよう再インデックスする。
-
-```sh
-track reindex
-```
+本文を直接編集した場合だけ、[実行環境](references/runtime.md)に従って対象 vault を再インデックスする。
 
 報告は短く、動かしたものごとに分ける。worklog へ移した件数とノート名、期限を付け替えた項目、WAITING へ置いた項目と待ち先、畳んだ節、判断を保留した項目とその理由を添える。
 

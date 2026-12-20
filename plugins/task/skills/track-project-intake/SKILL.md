@@ -21,7 +21,7 @@ CLI を使う前に[実行環境](references/runtime.md)を読む。振り分け
 
 タスク化だけの依頼では登録・検証まで行い、実装には着手しない。継続中のタスク管理で記録が必要な場合にも使うが、通常の修正依頼や実装も含む依頼を取り込み手順だけで止めない。
 
-純粋なノート作成（note プラグインの `track-create-note`）、読み取り専用の検索（note プラグインの `track-search-notes`）、既に記録された項目の*実装*（[track-task-runner](../track-task-runner/SKILL.md)）にはこれを使わない。サイズの振り分けが必要なら先に [track-task-triage](../track-task-triage/SKILL.md) を使う。
+通常のノート作成と読み取り専用の検索には Track 本体の `track-create-note` と `track-search-notes` を使う。既存項目の実装は [track-task-runner](../track-task-runner/SKILL.md) へ渡す。サイズの振り分けが必要なら先に [track-task-triage](../track-task-triage/SKILL.md) を使う。
 
 ## 前提条件
 
@@ -59,13 +59,13 @@ track export --id <note_id>
 
 ### 3b. ノートが存在しない場合: 作成する
 
-ランナーが期待する2つのチェックリスト見出しを仕込みつつ、冪等にノートを作成する。
+検索が正常に完了し、同じプロジェクトのノートがない場合だけ、2つのチェックリスト見出しを含むページを作る。
 
 ```sh
-printf '## TODO\n\n## Bug\n' | track open --title "<project>"
+printf '## TODO\n\n## Bug\n' | track new --kind page --title "<project>"
 ```
 
-ステップ 2 と 3 の間にノートが現れていた場合、`open` は no-op なので安全である。
+タイトルが競合したらステップ 2 へ戻り、既存の内容を確認する。作成できた場合は返された `id` と `path` を使う。
 
 ### 4. 記録する前に明確化する
 
@@ -89,11 +89,11 @@ printf '## TODO\n\n## Bug\n' | track open --title "<project>"
 
 大半の項目はチェックリストの行だけで十分である。**プランノート**を書くのは、コードを書く*前に*開発者とエージェントが何かについて合意する必要がある場合だけである。未決定の設計判断、移行やロールバック経路を要するもの、ユーザーが最初に計画するよう明示的に求めた項目など。ファイル数だけで合意待ちにせず、既に承認された方針は再確認しない。
 
-同じ項目のプランが既にリンクされていれば、それを読み、必要な箇所を更新する。下書きには未決定の判断と承認状況を明記する。
+同じ項目のプランが既にリンクされていれば、それを読み、必要な箇所を更新する。リンクがなくても、作成前に `track resolve --term "<YYYYMMDD> <item summary>"` で前回の下書きを探す。同じプランが見つかれば再利用する。未作成の場合だけ以下を実行し、未決定の判断と承認状況を明記する。
 
 ```sh
 printf 'from [[<project>]]\n\n## Goal\n\n## Approach\n\n## Steps\n\n## Risks\n' \
-  | track new --title "<YYYYMMDD> <item summary>" --tag plan
+  | track new --kind page --title "<YYYYMMDD> <item summary>" --tag plan
 ```
 
 各セクションを埋め、物語的ではなく決定志向に保つ。
@@ -113,11 +113,7 @@ printf 'from [[<project>]]\n\n## Goal\n\n## Approach\n\n## Steps\n\n## Risks\n' 
 
 ### 7. 再インデックス
 
-検索・リンク・バックリンクを一貫させる。
-
-```sh
-track reindex
-```
+本文を直接編集した場合だけ、[実行環境](references/runtime.md)に従って対象 vault を再インデックスする。
 
 ## 検証
 

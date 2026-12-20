@@ -16,6 +16,16 @@
     in
     {
       packages = forAllSystems (pkgs: rec {
+        track-lab-skills = pkgs.runCommand "track-lab-skills" { } ''
+          dest="$out/share/agent-skills"
+          mkdir -p "$dest"
+          for skill in ${./plugins/note/skills}/* ${./plugins/task/skills}/*; do
+            test -f "$skill/SKILL.md"
+            test ! -e "$dest/$(basename "$skill")"
+            cp -R "$skill" "$dest/"
+          done
+        '';
+
         pdf-engine = pkgs.rustPlatform.buildRustPackage {
           pname = "track-pdf-engine";
           version = "0.1.0";
@@ -180,6 +190,15 @@
       # Core CLI integration needs an explicitly supplied compatible track binary;
       # Nix runs the lab-side manifest tests and PDF extraction contract offline.
       checks = forAllSystems (pkgs: {
+        skills = pkgs.runCommand "track-lab-skills-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          python3 ${self}/scripts/test-openskills-layout.py
+          dest=${self.packages.${pkgs.stdenv.hostPlatform.system}.track-lab-skills}/share/agent-skills
+          for skill in ${./plugins/note/skills}/* ${./plugins/task/skills}/*; do
+            diff -r "$skill" "$dest/$(basename "$skill")"
+          done
+          touch "$out"
+        '';
+
         pdf-extraction = pkgs.runCommand "track-pdf-extraction-check" {
           nativeBuildInputs = [ pkgs.python3 self.packages.${pkgs.stdenv.hostPlatform.system}.pdf-engine ];
         } ''

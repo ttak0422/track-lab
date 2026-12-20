@@ -15,25 +15,29 @@ assert len(names) == len(set(names)), 'duplicate skill names collide during inst
 # These literals demonstrate syntax, not links to bundled resources.
 example_links = {
     "note/skills/track-report/SKILL.md": {"URL", "<url>"},
-    "note/skills/track-tool/SKILL.md": {"assets/<tool>.html"},
-    "note/skills/track-markdown/SKILL.md": {"assets/file.png", "assets/file.mp3", "url"},
-    "note/skills/track-markdown/references/ARCHITECTURE.md": {"assets/orders.c4"},
-    "note/skills/track-markdown/references/DRAWING.md": {"url"},
-    "note/skills/track-markdown/references/EMBEDS.md": {
-        "src", "assets/logo.png", "assets/demo.html", "assets/map.html",
-    },
+    "note/skills/track-tool/SKILL.md": {"../assets/<tool>.html"},
 }
 
-claude_task = json.loads((root / 'plugins/task/.claude-plugin/plugin.json').read_text())
-codex_task = json.loads((root / 'plugins/task/.codex-plugin/plugin.json').read_text())
 claude_marketplace = json.loads((root / '.claude-plugin/marketplace.json').read_text())
 codex_marketplace = json.loads((root / '.agents/plugins/marketplace.json').read_text())
-claude_entry = next(plugin for plugin in claude_marketplace['plugins'] if plugin['name'] == 'task')
-codex_entry = next(plugin for plugin in codex_marketplace['plugins'] if plugin['name'] == 'task')
-assert claude_entry['source'] == codex_entry['source']['path'] == './plugins/task'
-assert claude_entry['version'] == claude_task['version'] == codex_task['version']
-assert claude_entry['skills'] == claude_task['skills'] == codex_task['skills'] == './skills/'
-assert len(codex_task['interface']['defaultPrompt']) <= 3
+plugin_names = {skill.parents[2].name for skill in skills}
+for marketplace in (claude_marketplace, codex_marketplace):
+    assert sorted(entry['name'] for entry in marketplace['plugins']) == sorted(plugin_names)
+for name in sorted(plugin_names):
+    plugin = root / 'plugins' / name
+    claude = json.loads((plugin / '.claude-plugin/plugin.json').read_text())
+    codex = json.loads((plugin / '.codex-plugin/plugin.json').read_text())
+    claude_entry = next(entry for entry in claude_marketplace['plugins'] if entry['name'] == name)
+    codex_entry = next(entry for entry in codex_marketplace['plugins'] if entry['name'] == name)
+    assert claude['name'] == codex['name'] == name
+    assert claude_entry['source'] == codex_entry['source']['path'] == f'./plugins/{name}'
+    assert claude_entry['version'] == claude['version'] == codex['version'], name
+    assert claude_entry['skills'] == claude['skills'] == codex['skills'] == './skills/'
+    prompts = codex['interface']['defaultPrompt']
+    assert 1 <= len(prompts) <= 3, f'{name}: expected one to three default prompts'
+    for prompt in prompts:
+        for skill_name in re.findall(r'\$([a-z0-9-]+)', prompt):
+            assert (plugin / 'skills' / skill_name / 'SKILL.md').is_file(), prompt
 
 with tempfile.TemporaryDirectory() as tmp:
     target = Path(tmp) / '.agent' / 'skills'
@@ -57,9 +61,10 @@ with tempfile.TemporaryDirectory() as tmp:
                 resolved = (markdown.parent / path).resolve()
                 assert resolved.is_relative_to(target.resolve()), f'{relative_source}: escapes installed skills: {path}'
                 assert resolved.exists(), f'{relative_source}: missing installed link {path}'
-    for name in ('track-timeline', 'track-timeline-interval-reports'):
-        metadata = target / name / 'agents/openai.yaml'
-        assert metadata.is_file() and f'${name}' in metadata.read_text(), f'{name}: missing client prompt'
+        name = skill.parent.name
+        if (skill.parent / 'agents/openai.yaml').is_file():
+            metadata = installed.parent / 'agents/openai.yaml'
+            assert f'${name}' in metadata.read_text(), f'{name}: missing client prompt'
     for skill in (root / 'plugins/task/skills').glob('*/SKILL.md'):
         bundled = target / skill.parent.name / 'references/runtime.md'
         assert bundled.read_bytes() == (root / 'plugins/task/references/runtime.md').read_bytes()

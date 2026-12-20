@@ -1,7 +1,7 @@
 {
   "name": "task",
-  "description": "Task workflows and opt-in Timeline recording backed by the track CLI.",
-  "version": "0.2.1",
+  "description": "Manage Track v1 project checklists, plan pages and daily work records.",
+  "version": "0.3.0",
   "author": {
     "name": "track-lab"
   },

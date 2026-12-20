@@ -2,15 +2,15 @@
 
 前回からの変化に絞って、利用可能な Web 検索ツールで調べる。既存の状態とデータを再利用する。
 
-1. 状態を読む: watch ノート（`track export`）、その未解決の懸念（`track tasks`）、前回のブリーフ
-   （`track search --query "#<topic> #daily"` の最新ヒット）。
+1. 状態を読む: watch ノート（`track export --id <watch-id>`）、その未解決の懸念（`track tasks --id <watch-id>`）、前回のブリーフ
+   （`track search --scope title --query "#<topic> #daily"` で抽出した候補から対象日で選ぶ）。
 2. トピックにデータフィードがあれば先に更新する:
    `track-fetch-jquants --code <code> --out <vault>/data/<topic>.jsonl`: 対象期間・更新日時・単位・欠損を確認する。フィードにある数値を重ねて検索する必要はない。
 3. 次の3つの問いを中心に調べる。矛盾や欠測があれば必要な追加確認を行う。
    - (a) 今日、未解決の懸念に応答するものはあったか？ (既存の結果で答えられなければ検索する);
    - (b) 真に新しいイベントは現れたか？
    - (c) その日の動き・数値は？（フィードがカバーしていない場合のみ）
-4. 既存の同日ブリーフは本文を確認して未完了部分を更新する。初回だけ `track new --title "<YYYYMMDD> <topic> daily" --tag daily --tag <topic>` で作る。
+4. 既存の同日ブリーフは本文を確認して未完了部分を更新する。初回だけ `track new --kind record --title "<YYYYMMDD> <topic> daily" --tag daily --tag "<topic>" < daily.md` で作る。
 
    ```markdown
    from [[<topic> 定点観測]]

@@ -14,7 +14,7 @@ import tempfile
 
 with tempfile.TemporaryDirectory(prefix="track-intake-") as directory:
     env = {key: value for key, value in os.environ.items() if not key.startswith("TRACK_")}
-    env.update(TRACK_CONFIG=str(Path(directory) / "config.yml"),
+    env.update(HOME=directory, TRACK_CONFIG=str(Path(directory) / "config.yml"),
                TRACK_VAULT=str(Path(directory) / "vault"), TRACK_CACHE_DIR=str(Path(directory) / "cache"))
     binary = str(Path(sys.argv[1]).resolve(strict=True))
 
@@ -23,9 +23,11 @@ with tempfile.TemporaryDirectory(prefix="track-intake-") as directory:
         assert result.returncode == 0, result.stdout + result.stderr
         return result.stdout if args[0] == "export" else json.loads(result.stdout)
 
-    def new(title, body):
-        track("new", "--title", title, "--body", body)
-        return track("resolve", "--term", title)["note_id"]
+    def new(title, body, *, kind="record"):
+        note = track("new", "--kind", kind, "--title", title, "--body", body)
+        assert Path(note["path"]).resolve() == (Path(env["TRACK_VAULT"]) / kind / f"{note['id']}.md").resolve()
+        assert track("resolve", "--term", title)["note_id"] == note["id"]
+        return note["id"]
 
     track("init")
     source = "https://example.invalid/article?edition=1"
@@ -47,10 +49,20 @@ with tempfile.TemporaryDirectory(prefix="track-intake-") as directory:
     assert second != first
     assert track("resolve", "--term", second_title)["note_id"] == second
     assert track("export", "--id", first) == before
-    report = new("回答", "値は10。[^1]\n\n[^1]: [元資料](" + source + ")、[[資料#根拠]]、sha256: " + digest)
+    report = new("回答", "値は10。[^1]\n\n[^1]: [元資料](" + source + ")、[[資料#根拠]]、sha256: " + digest, kind="page")
+    assert report in {row["note_id"] for row in track("backlinks", "--id", first)["backlinks"]}
     assert "値は10" in track("export", "--id", report)
     assert "## 根拠" in track("export", "--id", first)
     assert not track("resolve", "--term", "存在しない資料")["found"]
+
+    tool = Path(directory) / "tool.html"
+    tool.write_text("<p>Fixture</p>", encoding="utf-8")
+    asset = track("asset", "import", tool)
+    assert asset["ref"] == "../assets/tool.html"
+    assert asset["vault_ref"] == "assets/tool.html"
+    vault = Path(env["TRACK_VAULT"])
+    for kind in ("page", "record"):
+        assert (vault / kind / asset["ref"]).samefile(vault / asset["vault_ref"])
 
     expected_cache = {new("Cache 設計", "## TTL\nTTL は60秒。"),
                       new("Cache 訂正", "## TTL\n旧仕様に反して TTL は30秒。")}

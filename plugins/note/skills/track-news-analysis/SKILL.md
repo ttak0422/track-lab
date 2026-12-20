@@ -5,19 +5,18 @@ description: 一つの時事事象を複数の視点で調査し、出典付き�
 
 # Track News Analysis
 
-CLI を使う前に[実行環境](../track/references/runtime.md)を読む。
-資料・生成物・実行記録は[出典と時点の契約](../track/references/knowledge-intake.md)に従う。
+Track v1 の公式スキル `track` に従い、CLI と対象 vault を確認する。
+資料・生成物・実行記録は[出典と時点の契約](../track-clip/references/knowledge-intake.md)に従う。
 
 一つのニュース事象を、vault に二つの成果物として落とす。**多レンズの分析 note**（chart、タイムライン、
 因果グラフ、出典付き）と、それがどう作られたかを記録する短い**作業メモ**である。調査はレンズごとに Web 検索し、重要な主張を照合する。note は track のリッチな構文で書き、図は埋め込む前に検証する。
 
-保存先は共通の実行環境に従い、ユーザーの vault 指定と通常の設定を引き継ぐ。
+種類は `track-create-note` に従い、ユーザーの指定を優先する。指定がなければ事象についての結論を `page`、調査の作業メモを `record` に分ける。
 
 ## 前提条件
 
 - 利用可能な Web 検索・ページ取得ツール。Codex ではその環境の検索とページ閲覧を使う。
-- vault の `analysis` テンプレート（`track template list`）。無ければ、この skill の下記の構造から
-  作成する。
+- `track template list` で vault の `analysis` テンプレートの有無を調べる。
 - 相場系の事象では、`track-fetch-jquants`（J-Quants; `TRACK_JQUANTS_REFRESH_TOKEN`）が `data.source` の
   ローソク足に実 OHLCV を供給できる。認証情報が無ければ、調査した値をそのまま chart に埋め込む。
 
@@ -55,13 +54,13 @@ Node.js や Codex の JavaScript 実行ツールでは直接実行しない。
 ### 3. 分析 note を書く
 
 対象事象・期間・入力版・設定が同じ既存の分析 note と作業メモを検索し、本文を確認する。再開ならその note の未完了部分を更新する。
-初回だけテンプレートから作成する: `track new --title "<YYYYMMDD> <event question>" --template analysis --tag analysis`。
-分析 note は事象時点のスナップショットであり、日付付きタイトルと履歴が本体である。`report` タグは付けない。report の契約（無日期タイトル、時系列を積まない）はこの note 種には適用されない。
+初回は `track new --kind page --title "<YYYYMMDD> <event question>" --template analysis --tag analysis` で作成する。テンプレートがなければ `--template analysis` を除き、以下の構成で本文を標準入力から渡す。
+分析 note はその時点での判断をまとめるため、日付付きタイトルと履歴が本体である。`report` タグは付けない。report の契約（無日期タイトル、時系列を積まない）はこの note 種には適用されない。
 調査した素材で埋める。出典と検証結果を保ち、図表や書式は事象とユーザー指定に合わせる。
 
 - 前提の検証が先: ユーザーの前提が誤りまたは不正確と判明したら、結論部の `[!IMPORTANT]` alert で
   一次ソースとともにそう述べる。判定の段落（`^premise`）を transclusion 用にアンカーする。
-- 因果、時系列、システムの構成を混同せず、[図の選択指針](../track-markdown/references/DRAWING.md#ダイアグラムの選び方)で形式を選ぶ。構成を扱う場合は[構成図の例](../track-markdown/references/ARCHITECTURE.md)を参照する。埋め込む前に[図の検証](../track-markdown/references/DRAWING.md#図の検証)と `viewspec` の検証を行い、実行できなかった確認は記録する。
+- 因果、時系列、システムの構成を混同せず、公式スキル `track-markdown` の「図の選択指針」（`DRAWING.md`）で形式を選ぶ。構成を扱う場合は同スキルの `ARCHITECTURE.md` を参照する。埋め込む前に `DRAWING.md` の図の検証と `viewspec` の検証を行い、実行できなかった確認は記録する。
 - 出典を添えた chart: `display: "box"` のイベントマーカーのオーバーレイは事象ごとに `url` を持ち、chart が
   そのまま証拠の索引を兼ねる。期間は帯で、過去の基準値は閾値線で示す。
 - 調査した日次系列（sweep の `daily_closes`）は、jq 一行で inline record になる。生成プログラムは不要:
@@ -74,21 +73,19 @@ Node.js や Codex の JavaScript 実行ツールでは直接実行しない。
   棒として置く。`track-fetch-jquants` による実 OHLCV はこれを省略し、`data.source` で扱う。
 - GFM 脚注で引用し、「primary-verified」（一次検証済み）と「agent-collected」（agent 収集）に分ける。
   未検証のものは `[!WARNING]` alert で示し、未解決の問い の下に checkbox として列挙する。
-- sidecar メタデータを設定する: `track meta --description ... --set subject-date=... --set verify-status=...`
+- sidecar メタデータを設定する: `track meta --id <analysis-id> --description ... --set subject-date=... --set verify-status=...`
   （property のキーは ASCII のみ）。
 
 ### 4. 作業メモを記録しグラフを配線する
 
-- 短いメモ note（`from [[<project>]]`、tag `memo`）: 何を走らせ、何が失敗し、何が分かり、機械化に値する
-  候補は何か。優先度付きの task line として書く。
+- メモがなければ `track new --kind record --title "<YYYYMMDD> <event question> 作業メモ" --tag memo < memo.md` で作る。本文には `from [[<project>]]`、実行内容、失敗した処理、分かったことを記し、機械化の候補を優先度付きのタスクにする。
 - 分析 note の `^premise` ブロックを、書き直さずにメモへ transclusion する。
-- 両方をプロジェクト/task note からリンクし、触れた note を `track fmt` し、`track reindex` し、
-  `track backlinks` で検証する。
+- 両方をプロジェクト/task note からリンクし、整形対象は変更した note のみに絞る。
 
 ## Verify
 
 - `track export --title "<analysis note>"` で保存された Markdown を確認する。図の描画結果は別途確認し、未検証のフェンスを明示する。
-- `track backlinks` が、メモと project note が分析 note を指していることを示す。
+- `track backlinks --id <analysis-id>` で、メモと project note から分析 note へリンクされていることを確認する。
 - note のタイトル、前提の判定、未検証のまま残ったものをユーザーに伝える。note の再貼り付けではなく、
   短い一段落で。
 - 保存・リンク解決・必須情報と、主張の照合・図の検証を別々に記録する。未実行の検証は未実行とし、途中失敗を全件成功と報告しない。
