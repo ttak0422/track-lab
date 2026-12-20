@@ -1,5 +1,5 @@
 {
-  description = "track-lab: agent plugins and skills for track workflows";
+  description = "Track Lab skills, fetch tools and PDF extraction for Track workflows";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -13,9 +13,29 @@
       ];
       forAllSystems =
         f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      fetchTool =
+        pkgs: name:
+        let
+          tools = self.packages.${pkgs.stdenv.hostPlatform.system}.fetch-tools;
+        in
+        pkgs.runCommand name { meta.mainProgram = name; } ''
+          install -Dm755 ${tools}/bin/${name} "$out/bin/${name}"
+        '';
     in
     {
       packages = forAllSystems (pkgs: rec {
+        fetch-tools = pkgs.buildGoModule {
+          pname = "track-fetch-tools";
+          version = "0.1.0";
+          src = ./tools/fetch;
+          vendorHash = "sha256-cPoAplgJ8nhdO0rDYmyHuBiZqK1KO4NwUyToasEi6R0=";
+        };
+        track-fetch-elem = fetchTool pkgs "track-fetch-elem";
+        track-fetch-jquants = fetchTool pkgs "track-fetch-jquants";
+        track-fetch-kindle = fetchTool pkgs "track-fetch-kindle";
+        track-fetch-rss = fetchTool pkgs "track-fetch-rss";
+        track-fetch-web = fetchTool pkgs "track-fetch-web";
+
         track-lab-skills = pkgs.runCommand "track-lab-skills" { } ''
           dest="$out/share/agent-skills"
           mkdir -p "$dest"
@@ -160,7 +180,13 @@
           '';
         };
 
-        default = lint;
+        # Track owns the vault CLI. Lab only contributes its own commands and skills.
+        track-lab = pkgs.buildEnv {
+          name = "track-lab";
+          paths = [ track-lab-skills fetch-tools extract-pdf ];
+          pathsToLink = [ "/bin" "/share/agent-skills" ];
+        };
+        default = track-lab;
       });
 
       apps = forAllSystems (pkgs: rec {
@@ -184,12 +210,41 @@
           type = "app";
           program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.lint}/bin/track-lab-lint";
         };
+        # Keep the existing developer entry point for nix run.
         default = lint;
       });
 
       # Core CLI integration needs an explicitly supplied compatible track binary;
       # Nix runs the lab-side manifest tests and PDF extraction contract offline.
       checks = forAllSystems (pkgs: {
+        track-lab =
+          let
+            packages = self.packages.${pkgs.stdenv.hostPlatform.system};
+          in
+          assert packages.default == packages.track-lab;
+          pkgs.runCommand "track-lab-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+            lab=${packages.default}
+            diff -r ${packages.track-lab-skills}/share/agent-skills "$lab/share/agent-skills"
+            test ! -e "$lab/bin/track"
+            for name in elem jquants kindle rss web; do
+              test -x "$lab/bin/track-fetch-$name"
+            done
+
+            "$lab/bin/track-fetch-web" --note ${./tools/fetch/internal/web/testdata/minimal.html} > note.md
+            grep -Fq 'One short paragraph' note.md
+
+            python3 - <<'PY'
+            import runpy
+            from pathlib import Path
+            pdf = runpy.run_path("${./plugins/note/skills/track-clip/tests/test_extract_pdf.py}")["pdf"]
+            Path("input.pdf").write_bytes(pdf(["Track Lab"]))
+            PY
+            "$lab/bin/track-extract-pdf" input.pdf --text-out text.txt --original-out original.pdf
+            cmp input.pdf original.pdf
+            printf 'Track Lab\f' | cmp - text.txt
+            touch "$out"
+          '';
+        fetch-tools = self.packages.${pkgs.stdenv.hostPlatform.system}.fetch-tools;
         skills = pkgs.runCommand "track-lab-skills-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           python3 ${self}/scripts/test-openskills-layout.py
           dest=${self.packages.${pkgs.stdenv.hostPlatform.system}.track-lab-skills}/share/agent-skills
@@ -227,6 +282,7 @@
             self.packages.${pkgs.stdenv.hostPlatform.system}.extract-pdf
             self.packages.${pkgs.stdenv.hostPlatform.system}.pdf-engine
             pkgs.python3
+            pkgs.go
             pkgs.cargo
             pkgs.rustc
           ];

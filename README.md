@@ -11,12 +11,17 @@ Install these alongside the Lab plugins you use. Lab adds 17 skills across two p
 | Plugin | Workflows |
 | --- | --- |
 | [note](plugins/note/) (12 skills) | Write [Track Markdown](plugins/note/skills/track-markdown/SKILL.md), clip Web pages and PDFs, write reports and explainers, review recurring observations, edit Japanese prose and embed HTML tools. |
-| [task](plugins/task/) (5 skills) | Triage requests, plan work, run project checklists and review dated worklogs. |
+| [task](plugins/task/) (5 skills) | Triage requests, maintain Markdown checklists, work through open items and review dated worklogs. |
 
 The official `track-create-note` skill chooses the document kind by purpose. For example,
 a benchmark observation goes in a **Record**. The decision that cites the observation goes
 in a **Page**. The same rule applies to people and agents. Explicit choices take priority,
 and existing documents keep their kind.
+
+The [task plugin](plugins/task/README.md#conventions) works with plain Markdown checkboxes.
+It reads the current note, checks the intended change and writes the revised Markdown.
+Leave older markers and dates in place. Activity by date is available through `track agenda`.
+The reader displays saved notes without running code or evaluating saved note queries.
 
 ## Installation
 
@@ -47,17 +52,60 @@ instructions. For agents that read `AGENTS.md`, see [OpenSkills](#openskills).
 
 ### With Nix
 
-From the Lab checkout, build the package and inspect its contents.
+From a Lab checkout, `nix build` builds `track-lab`. It includes all 17 Lab skills,
+the five [fetch commands](#fetch-tools) and [PDF extraction](#pdf-extraction).
+To try the Web converter on a local file without installing anything, use `nix shell`.
 
 ```sh
-nix build .#track-lab-skills
+nix build
+ls result/bin
 ls result/share/agent-skills
+nix shell .#track-lab -c track-fetch-web --note tools/fetch/internal/web/testdata/minimal.html
 ```
 
-Track's `track-skills` and Lab's `track-lab-skills` both expose `share/agent-skills/`.
-The [Home Manager example](https://github.com/ttak0422/track/blob/v1/docs/spec/agent-workflows.md#with-nix-and-home-manager)
-combines them and links individual entries. The build itself leaves your agent configuration
-alone. Check out the same Git revisions recorded in `flake.lock` on machines without Nix.
+| Package | Contents |
+| --- | --- |
+| `track-lab` (default) | Lab skills and the six commands |
+| `track-lab-skills` | Only the skills under `share/agent-skills/` |
+| `fetch-tools` | All five `track-fetch-*` commands, also available individually |
+| `extract-pdf` | `track-extract-pdf` with Python and the PDF engine |
+
+If a script used `nix build` to get the linter, switch it to `nix build .#lint`.
+Plain `nix run` still runs the linter. The build leaves your agent configuration alone.
+
+#### With Home Manager
+
+Use flake inputs named `track` and `track-lab` pinned to revisions that provide these
+packages. Pass `inputs` to Home Manager through `extraSpecialArgs`. This module installs
+the Track CLI and Lab commands, then links the official and Lab skills for Codex.
+
+```nix
+{ inputs, pkgs, ... }:
+let
+  system = pkgs.stdenv.hostPlatform.system;
+  core = inputs.track.packages.${system};
+  lab = inputs.track-lab.packages.${system};
+  skills = pkgs.buildEnv {
+    name = "track-agent-skills";
+    paths = [ core.track-skills lab.track-lab-skills ];
+    pathsToLink = [ "/share/agent-skills" ];
+  };
+in
+{
+  home.packages = [ core.track-cli lab.track-lab ];
+  home.file.".agents/skills" = {
+    source = "${skills}/share/agent-skills";
+    recursive = true;
+  };
+}
+```
+
+For Claude Code, change the target to `.claude/skills`. If a marketplace already
+manages those skills, omit the `home.file` entry. You can also omit `lab.track-lab`
+from `home.packages` to use the skills without building the converters or PDF engine.
+Run `nix flake update track track-lab` in your configuration repository, review the
+lock file and apply your Home Manager generation. On machines without Nix, you can
+check out the same Git revisions and use the [manual steps](#without-nix).
 
 The Lab flake supports Linux (`x86_64-linux`, `aarch64-linux`) and Apple Silicon macOS
 (`aarch64-darwin`).
@@ -104,6 +152,39 @@ Reinstall, sync and check the result. Preserve anything of uncertain ownership.
 The generated `AGENTS.md` invokes `npx openskills read`. For reproducible runs, lock
 OpenSkills and its dependencies locally. Pinning only the CLI version still allows
 transitive dependency changes.
+
+## Fetch tools
+
+The [fetch tools](docs/spec/fetch.md) live in Track Lab. Existing scripts can keep
+the same command names. If you used a Track flake output such as `track-fetch-web`,
+switch that package to the Lab flake. Installing the skills alone leaves these
+binaries off your `PATH`.
+
+| Command | Input |
+| --- | --- |
+| `track-fetch-web` | Web page or local HTML file |
+| `track-fetch-elem` | JSON from the [browser extension](tools/fetch/browser-element-clip/) |
+| `track-fetch-rss` | RSS or Atom feed |
+| `track-fetch-kindle` | Kindle clippings file |
+| `track-fetch-jquants` | J-Quants daily quotes |
+
+Build the commands from this checkout with Go 1.26 or later. This example uses
+temporary binaries and a local file, without a vault or network request at runtime.
+
+```sh
+bin="$(mktemp -d)"
+go -C tools/fetch build -o "$bin/" ./cmd/...
+export PATH="$bin:$PATH"
+track-fetch-web --note tools/fetch/internal/web/testdata/minimal.html
+```
+
+For a persistent install, use `go -C tools/fetch install ./cmd/track-fetch-web`
+and put the Go installation directory on `PATH`. With Nix, choose one command
+by name or build all five with `nix build .#fetch-tools`.
+
+```sh
+nix run .#track-fetch-web -- --note tools/fetch/internal/web/testdata/minimal.html
+```
 
 ## PDF extraction
 

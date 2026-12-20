@@ -34,7 +34,7 @@ Track v1 の公式スキル `track` に従い、CLI と対象 vault を確認す
 
 - 共有変更を巻き戻す全体 undo は行わず、差分を照合できない場合は保留する。journal は書き換えない。
 - 複数 report の入口統合には [track-explainer](../track-explainer/SKILL.md) を使い、report 本文を保持する。時点の異なる report を記憶のように上書きしない。
-- 完了・期限・WAITING の棚卸しは `track-task-review`、S/M/L・依存・次の提案は `track-task-triage` に従う。該当 skill が実行環境で使えない場合は、その種別を保留し、コマンドや手順を補わない。
+- 完了・期限・保留中の項目 の棚卸しは `track-task-review`、S/M/L・依存・次の提案は `track-task-triage` に従う。該当 skill が実行環境で使えない場合は、その種別を保留し、コマンドや手順を補わない。
 - 一般ノートの統廃合は根拠と情報保持を確かめ、提案を基本とする。統合案では canonical 候補、移す内容、出典、失われる情報の有無を示す。削除や履歴の消去を暗黙に含めない。
 - TODO の実装・コード編集・テスト・commit はこの skill の範囲外であり、別依頼で `track-task-runner` 等に回す。
 

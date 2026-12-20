@@ -40,7 +40,7 @@ The official skills are called by name, so their installation can live outside t
 
 | Skill | Purpose |
 | --- | --- |
-| [track-markdown](skills/track-markdown/SKILL.md) | Write Track links, heading and block anchors, embeds, diagrams, tasks and inline properties. Keep document metadata in sidecars. |
+| [track-markdown](skills/track-markdown/SKILL.md) | Write Track links, heading and block anchors, embeds, diagrams, Markdown checklists and inline properties. Keep document metadata in sidecars. |
 | [track-clip](skills/track-clip/SKILL.md) | Read Web pages or local PDFs and retain source versions when asked to save them. |
 | [track-report](skills/track-report/SKILL.md) | Answer a research question with a report and citations. Revise the same report as the answer changes. |
 | [track-explainer](skills/track-explainer/SKILL.md) | Connect a topic's reports in a single explanation with a diagram and links to evidence. |
@@ -86,7 +86,7 @@ For embedded files, use the `ref` returned by `track asset import` in the body a
   `track vault current`. For a named vault, keep the same `--vault NAME` on every operation.
   Follow the official [runtime guidance](https://github.com/ttak0422/track/blob/v1/plugins/track/skills/track/references/runtime.md)
   for CLI selection, permissions and error handling.
-- For Web clips, install Track's separate `track-fetch-web` binary. A fixed Web citation
+- For Web clips, install [Lab's `track-fetch-web`](../../README.md#fetch-tools). A fixed Web citation
   requires `--snapshot-dir` and the original and text files described by its v1 manifest.
 - For local PDFs, use Python 3 with `track-pdf-engine` on `PATH`, or the Nix
   `track-extract-pdf` wrapper. See [PDF extraction](../../README.md#pdf-extraction) for Cargo

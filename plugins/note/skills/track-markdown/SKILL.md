@@ -1,6 +1,6 @@
 ---
 name: track-markdown
-description: Track 固有の Markdown 構文を使うときに参照する。リンク、埋め込み、図表、タスク、メタデータを扱う。
+description: Track 固有の Markdown 構文を使うときに参照する。リンク、埋め込み、図表、チェックリスト、メタデータを扱う。
 ---
 
 # Track Markdown
@@ -90,46 +90,18 @@ track のコールアウトは GitHub アラートです。ちょうど5種類�
 
 この5種類以外は存在しません。他の型も、マーカーの後の独自タイトルも、折りたたみ用の `-`/`+` 修飾子もありません。`[!TYPE]` マーカーのない引用ブロックは通常の引用です。
 
-## タスク行
+## チェックリスト
 
-GFM のチェックボックス項目はタスクであり、括弧内の文字がその状態を表します。既定の状態は次の5種類です。vault で `task_states` を設定している場合は、その定義を確認します。
-
-```markdown
-- [ ] TODO — not started
-- [/] DOING — in progress
-- [?] WAITING — blocked on someone else
-- [x] DONE — finished
-- [-] CANCELLED — will not happen
-```
-
-未定義のマーカー文字を持つ行は通常のリスト項目のままです。行のどこかに置いた括弧トークンはメタデータを追加します。
-
-| トークン | 意味 |
-| --- | --- |
-| `[#A]` | 優先度。`A` が最高（任意の1文字） |
-| `[sched:2026-07-18]` | 作業を予定している日 |
-| `[due:2026-07-24]` | 期限 |
-| `[done:2026-07-09]` | 完了日。**CLI が書き込む**もので、手では書きません |
-
-日付は常に `YYYY-MM-DD` で、ボールトの表示形式には依存しません。見出しや親リスト項目にある `[n/m]` や `[p%]` のクッキーは、その下のタスク数を数えます（見出しは同じか浅いレベルの次の見出しまで数え、リスト項目はより深くインデントされた子を数えます）。
+Markdown のチェックボックスを使う。期限、保留理由、担当者が決まっていれば本文に書く。
 
 ```markdown
-### Release checklist [1/3]
+## Release checklist
 
-- [/] Write the announcement post [#A] [due:2026-07-24]
-- [ ] Refresh the screenshots [#B] [sched:2026-07-18]
-- [x] Tag the release candidate [done:2026-07-09]
+- [ ] Refresh screenshots before the release on 2026-07-18.
+- [x] Tag the release candidate.
 ```
 
-既存タスクの更新には、保存済み本文の行を確認してから操作します。 `[done:]` のスタンプ、親のクッキー、サイドカーの遷移ログ、インデックスがすべて整合を保つよう、CLI を使います。
-
-```sh
-track task set --title "<note>" --line <n> --state DOING   # 1-based line in the saved Markdown
-track task cycle --title "<note>" --line <n>               # advance to the next state, wrapping
-track tasks --overdue --sort priority                      # query across the vault (JSON)
-```
-
-空の ` ```taskboard ` フェンスは、ノートのタスクをかんばんボードとして描画します。フェンスの本文ではなくタスク行を読み取ります。
+Track は進捗を集計したり、完了日を付けたりしない。古いノートの独自マーカーや日付は本文としてそのまま残す。
 
 ## メタデータとプロパティ
 
@@ -146,7 +118,7 @@ track new --kind page --title "設計" --tag project --body "設計メモ"
 
 数式は KaTeX による LaTeX です。インラインは `$...$`、ブロックは `$$...$$`。
 
-図表やクエリなどの描画フェンスを使うときは [DRAWING.md](references/DRAWING.md) を参照する。
+図表やダッシュボードの描画フェンスを使うときは [DRAWING.md](references/DRAWING.md) を参照する。
 図の種類と記述形式は[問いから選ぶ指針](references/DRAWING.md#ダイアグラムの選び方)に従う。
 構成図には [Mermaid architecture、LikeC4、D2 の例と制約](references/ARCHITECTURE.md)がある。
 狭いカラムやテーマでの見やすさと、構文検査、描画、viewspec の検証も確認する。
@@ -170,6 +142,7 @@ track fmt --check --all    # CI check; track fmt <path> formats in place
 
 ## 非対応の構文
 
-これらはリテラルテキストとして表示されます。生成してはいけません。`%%comments%%`（代わりに `<!-- HTML comments -->` を使う）、`==highlight==`、本文中のインライン `#tags`（タグはサイドカーのみ。`#tag` は検索クエリでのみ機能する）、インライン脚注 `^[text]`（GFM の `[^label]`＋定義を使う）、サイズ付き画像 `![alt|300](url)`、そしてノートをまたぐ ` ```tasks ` や ` ```query ` ブロック（ノート自身のタスクには ` ```taskboard ` を、ボールト全体には CLI の `track tasks` / `track search` を使う）です。
+コメントには HTML の `<!-- comment -->`、脚注には GFM の `[^label]` と定義を使う。タグはメタデータに設定し、`track search --query "#tag"` で探す。本文に `%%comments%%`、`==highlight==`、インラインタグ、`^[text]`、サイズ付き画像 `![alt|300](url)` を書かない。
+コードブロック内のコマンドや検索式は例として読む。既存のコードや出力は保ち、実行や自動更新を前提にしない。
 
 音声と動画にはプレイヤーがありません。代わりにアセットへリンクします。`[label](../assets/file.mp3)`。

@@ -12,7 +12,7 @@ Track v1 の公式スキル `track` に従い、CLI と対象 vault を確認す
 
 ## 前提条件
 
-- Web 取得には Track の別バイナリ `track-fetch-web` を使う。ローカル PDF の抽出には不要。
+- Web 取得には Track Lab の `track-fetch-web` を使う。ローカル PDF の抽出には不要。
 - 保存・引用が必要な Web クリップでは、使う前に選択済みバイナリの `--help` で `--snapshot-dir` を確認する。途中で別のバイナリへ切り替えない。
 
 ## ページを読む

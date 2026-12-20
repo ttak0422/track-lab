@@ -2,7 +2,7 @@
 """Offline rehearsal of Web snapshot-v1 consumption and fixed-version citations.
 
 The local HTTP fixture exercises the lab-side manifest consumer without calling the
-core fetcher: its SSRF guard correctly refuses loopback addresses. It uses the real,
+`track-fetch-web`: its SSRF guard correctly refuses loopback addresses. It uses the real,
 explicitly supplied track CLI for isolated note/source/cite operations.
 """
 

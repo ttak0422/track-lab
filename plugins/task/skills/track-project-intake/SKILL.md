@@ -52,7 +52,7 @@ track search --scope title --query "<project>"
 重複を登録しないよう、ノートを読み、既存のチェックリストを確認する。
 
 ```sh
-track export --id <note_id>
+track cite --id <note_id>
 ```
 
 `## TODO` と `## Bug` セクション（明示指定のフラットノートならそのタスクリスト）に、既に依頼内容をカバーする項目がないか確認する。あれば重複追加せず、必要なら既存項目を補強する。実装も依頼されていれば、その項目を使って続行する。なければステップ 4 へ進む。
@@ -79,11 +79,13 @@ printf '## TODO\n\n## Bug\n' | track new --kind page --title "<project>"
 - [ ] <concise, actionable description of the request>
 ```
 
-フラットノートでは `track append` で末尾へ追加する。プロジェクトノートで対象見出しが欠けていれば、その見出しを追加する。
+[共通の編集手順](references/runtime.md#edit-a-checklist)で保存先と既存項目を確認する。対象の見出しが一意に決まる場合は、その下へ追加する。
 
-`track append` はノートの末尾にしか追加できないため、特定の見出しの下に行を置けない。`## Bug` または `## TODO` の下に項目を登録するには、**ノート本文を直接編集する**（ステップ 2/3 のパス）。対象の見出しの下、そのセクションの既存項目の後ろに `- [ ]` 行を挿入する。編集範囲と競合確認は[共通規約](references/runtime.md#task-conventions)に従う。
+```sh
+track capture --target "<project>##Bug" --body "- [ ] <bug report>"
+```
 
-セクションがまだ空の新規ノートでは、その行が単に見出しの下の最初のエントリになる。
+フラットノートでは `track append` で末尾へ追加する。見出しが欠けている場合だけ、最新の本文に必要な見出しと項目を加え、差分を確認して `track update` で保存する。同名見出しが複数ある場合は挿入先を明確にする。
 
 ### 6. 項目がプランを必要とする場合はプランノートを下書きする
 
@@ -111,16 +113,12 @@ printf 'from [[<project>]]\n\n## Goal\n\n## Approach\n\n## Steps\n\n## Risks\n' 
 
 `track-task-runner` は項目を実装する前に、リンクされたプランを読む。
 
-### 7. 再インデックス
-
-本文を直接編集した場合だけ、[実行環境](references/runtime.md)に従って対象 vault を再インデックスする。
-
 ## 検証
 
-項目が意図した見出しの下に入ったことを確認する。
+JSON の `body` で項目が意図した見出しの下に1回だけ入ったことを確認する。
 
 ```sh
-track export --id <note_id>     # the new - [ ] line appears under ## Bug or ## TODO
+track cite --id <note_id>     # the new - [ ] line appears under ## Bug or ## TODO
 ```
 
 それから、何をどこへ記録したかを1行でユーザーに伝える。たとえば「ノート (`<project>`) の `## Bug` に『<項目>』を記録しました」。ボールトには多くのノートがあるため、「記録しました」だけではどれが変わったのか伝わらない。

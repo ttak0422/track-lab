@@ -1,6 +1,6 @@
 {
   "name": "note",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Write Track Markdown, clip web pages and PDFs, prepare research reports and watch reviews, edit Japanese prose and embed tools in Track v1.",
   "author": {
     "name": "track-lab"

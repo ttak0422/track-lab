@@ -1,7 +1,7 @@
 {
   "name": "task",
-  "version": "0.3.0",
-  "description": "Manage Track v1 project checklists, plan pages and daily work records.",
+  "version": "0.4.0",
+  "description": "Maintain Markdown checklists, plan pages and daily work records in Track v1.",
   "author": {
     "name": "track-lab"
   },
@@ -9,7 +9,7 @@
   "interface": {
     "displayName": "Task",
     "shortDescription": "Plan project work and move finished tasks into daily worklogs.",
-    "longDescription": "Triage requests, keep project checklists and plan pages up to date, and file completed items with their evidence in dated work records. Review deadlines and unresolved tasks.",
+    "longDescription": "Triage requests, edit plain Markdown checklists and plan pages, and file completed items with their evidence in dated work records. Review deadlines and blockers in the text.",
     "developerName": "track-lab",
     "category": "Productivity",
     "capabilities": [
