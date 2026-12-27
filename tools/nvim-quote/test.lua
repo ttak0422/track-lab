@@ -110,6 +110,26 @@ local ok, err = xpcall(function()
   select_text("2G0Vj")
   execute("'<,'>TrackQuote a")
   verify(vim.fn.getreg("a"), record_id, "Text\n\nNext", 5, "\nNext")
+
+  -- A comment created from the copied bytes must refer to the second occurrence.
+  local line = "採用する。\n"
+  local duplicate = track(root, "new", "--kind", "page", "--title", "Repeated", "--body", line .. line)
+  vim.cmd.edit(vim.fn.fnameescape(duplicate.path))
+  select_text("2G0v3l")
+  execute("'<,'>TrackQuote a")
+  local payload = vim.fn.getreg("a")
+  verify(payload, duplicate.id, line .. line, #line, "採用する")
+  local d = vim.json.decode(payload)
+  local note_id = ("%.0f"):format(d.note_id)
+  local result = track(root, "comment", "add", "--id", note_id,
+    "--start", tostring(d.start), "--end", tostring(d["end"]), "--etag", d.content_hash:sub(1, 32),
+    "--expect", "0", "--operation", "quote-test", "--body", "Check the second occurrence")
+  local passage = result.threads[1].passage
+  assert(passage.start == d.start and passage["end"] == d["end"] and passage.quote == d.quote)
+  assert(passage.repeated_context == true, "test requires Track with repeated-context detection")
+  track(root, "update", "--id", note_id, "--body", line)
+  execute("'<,'>TrackQuote a", "differs")
+  assert(vim.fn.getreg("a") == payload)
 end, debug.traceback)
 vim.fn.delete(tmp, "rf")
 assert(ok, err)

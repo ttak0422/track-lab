@@ -31,6 +31,11 @@ full hash and check that the byte slice `[start, end)` in the UTF-8 body equals
 the quote. A repeated phrase has a distinct range. A later edit can invalidate
 the citation. This command does not archive a source version.
 
+If the saved hash has changed, select the passage again. A single match in the
+new body could be a different copy. Track flags a comment with repeated wording
+and identical surrounding text as `passage.repeated_context`. The quote JSON
+identifies the original selection by byte range and hash.
+
 The command resolves title symlinks before selecting the vault. It requires
 an unmodified UTF-8 file with LF or CRLF and no byte-order mark. Linewise
 quotes omit the final line ending. Empty, blockwise and unmappable selections
@@ -40,8 +45,10 @@ title, local path, vault name and unselected text.
 
 ## Test
 
-From the repository root, run the following command with Track v1 on PATH.
-The test uses temporary vaults and an in-memory clipboard provider.
+Run the following command from the repository root with a Track v1 build that
+supports `passage.repeated_context` on PATH. The test uses temporary vaults and an
+in-memory clipboard provider. It checks the copied byte range against a comment
+created in a disposable note. The plugin itself only reads the saved note.
 
 ```sh
 nvim --headless -u NONE -i NONE -n -l tools/nvim-quote/test.lua
