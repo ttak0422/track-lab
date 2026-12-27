@@ -41,6 +41,7 @@ The official skills are called by name, so their installation can live outside t
 | Skill | Purpose |
 | --- | --- |
 | [track-markdown](skills/track-markdown/SKILL.md) | Write Track links, heading and block anchors, embeds, diagrams, Markdown checklists and inline properties. Keep document metadata in sidecars. |
+| [track-note-index-review](skills/track-note-index-review/SKILL.md) | Separate direct Pages and Records from other backlinks and verify a list of citations before updating an index. |
 | [track-clip](skills/track-clip/SKILL.md) | Read Web pages or local PDFs and retain source versions when asked to save them. |
 | [track-report](skills/track-report/SKILL.md) | Answer a research question with a report and citations. Revise the same report as the answer changes. |
 | [track-explainer](skills/track-explainer/SKILL.md) | Connect a topic's reports in a single explanation with a diagram and links to evidence. |
@@ -79,6 +80,31 @@ look up the project without creating a document. Pass the returned `note_id` to
 `track backlinks --id 503`, replacing the example ID, to check which documents link to it.
 For embedded files, use the `ref` returned by `track asset import` in the body and
 `vault_ref` for a cover image.
+
+## Note index review
+
+Before editing a parent page, ask `$track-note-index-review` for either check or both.
+
+- “For 端末移行, list direct Pages and Records separately. Which other notes link here?”
+- “Check the level 2 heading 準備 in 移行手順 and block `ok` in 実機試験. Give me the lines.”
+
+The reply reflects the selected vault's current index and the requested citations.
+This experimental skill leaves notes unchanged. After a manual edit to a parent link,
+the index can be stale until rebuilt. A link written before its target existed can also
+be missing. Supply the source ID to check the saved text directly. Line ranges in
+the current body can change with edits.
+
+To run the offline CLI check from this checkout, select a reviewed Track v1 binary.
+
+```sh
+python3 scripts/check-note-index-review.py "$(command -v track)"
+```
+
+The test creates five notes in a temporary vault with its own home, registry and cache.
+It checks child and backlink groups, links written before their targets, unique and
+ambiguous citations, missing targets, read failures and unchanged documents after
+two passes. It does not run an agent.
+To review the wording separately, try the prompts above with equivalent test notes.
 
 ## Requirements
 
