@@ -34,6 +34,11 @@ front matter, `[X]` and custom markers such as `[-]` or `[?]` stay untouched.
 An open checkbox can still have a blocker or owner. Read the surrounding text
 and verify completion before marking it done.
 
+For a vault created by `track import-dir`, use the imported page ID to review the
+new copy. The original Markdown and the imported page can differ. For example,
+Track can rewrite a link inside a checkbox to `[[id:503|Reference]]`. Preview the
+page you intend to edit. Staging changes only the checkbox marker.
+
 ## Review and stage one change
 
 Suppose the item to complete is on line 4 of note 42. These shell examples use
@@ -91,4 +96,4 @@ python3 tools/checklist/test_checklist.py "$package/bin/track-checklist" \
 
 The first command after the build exercises local files and a simulated CLI.
 The second also creates a temporary vault with an isolated home, config and cache
-and exercises the supplied Track v1 binary.
+and exercises the supplied Track v1 binary, including `track import-dir`.

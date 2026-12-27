@@ -159,8 +159,7 @@ class Checklist(unittest.TestCase):
             self.env["RESPONSE"] = json.dumps(response)
             self.call("list", "--all", error=True)
 
-    @unittest.skipUnless(options.track, "pass --track for a disposable Track vault")
-    def test_track_vault(self):
+    def track_fixture(self):
         binary = options.track.resolve(strict=True)
         (self.root / "track").symlink_to(binary)
 
@@ -171,6 +170,36 @@ class Checklist(unittest.TestCase):
             return json.loads(result.stdout)
 
         self.assertEqual(track("vault", "current")["path"], str(self.vault))
+        return track
+
+    @unittest.skipUnless(options.track, "pass --track for a disposable Track vault")
+    def test_imported_markdown(self):
+        track = self.track_fixture()
+        source = self.root / "markdown"
+        source.mkdir()
+        original = "---\ntitle: 予定\n---\n\n- [ ] 詳細は [[参考]]\n~~~\n- [ ] example\n~~~\n"
+        (source / "plans.md").write_text(original, encoding="utf-8")
+        (source / "data.md").write_text("# 参考\n", encoding="utf-8")
+        command = ["import-dir", "--src", source, "--out", self.vault]
+        plan = track(*command)
+        result = track(*command, "--apply", plan["token"])
+        ids = {item["source"]: str(item["id"]) for item in result["files"]}
+        note_id = ids["plans.md"]
+        link = f"[[id:{ids['data.md']}|参考]]"
+        imported = original.replace("[[参考]]", link)
+        args = ["--id", note_id]
+        doc = self.call("list", *args)["documents"][0]
+        self.assertEqual(doc["items"], [{"line": 5, "state": "open", "text": "詳細は " + link}])
+        args += ["--line", "5", "--to", "done"]
+        preview = self.call("preview", *args)
+        self.call("apply", *args, "--expect", preview["token"], "--out", self.out)
+        self.assertEqual(self.out.read_bytes(), imported.replace("[ ]", "[x]", 1).encode())
+        self.assertEqual(track("cite", "--id", note_id)["body"], imported)
+        self.assertEqual((source / "plans.md").read_bytes(), original.encode())
+
+    @unittest.skipUnless(options.track, "pass --track for a disposable Track vault")
+    def test_track_vault(self):
+        track = self.track_fixture()
         track("init")
         self.assertEqual(self.call("list", "--all"), {"documents": []})
         self.config.write_text(f"vaults:\n  demo: {self.vault}\n")
