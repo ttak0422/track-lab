@@ -4,8 +4,7 @@ updates:
     directory: /nix/textlint
     schedule:
       interval: weekly
-    # Exact direct versions remain in package.json. Every lock update also
-    # requires scripts/update-textlint-deps.py and a successful Nix build.
+    # Keep exact pins. Nix fetches tarballs using the integrity hashes in package-lock.json.
     versioning-strategy: increase-if-necessary
     open-pull-requests-limit: 1
     groups:

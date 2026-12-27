@@ -33,17 +33,17 @@
 
 ## アセット画像
 
-ローカルメディアは vault の単一トップレベル `assets/` ディレクトリに置く。
+ローカルメディアは vault 直下の `assets/` に置く。本文のリンク先には `track asset import` の JSON の `ref` を使う。
 
 ```sh
-track asset import "<file>"    # copies the file into assets/ and prints the reference
+track asset import ./logo.png
 ```
 
 ```markdown
-![track logo](assets/logo.png)
+![track logo](../assets/logo.png)
 ```
 
-画像はそれ自体が1行の場合に埋め込みとして描画され、段落の途中にインラインで置いた場合は通常の画像のまま。相対 `assets/<file>` 参照は vault から提供され、リモート URL として扱われることはない。
+以下は Track Web の表示。画像が単独の行にある場合は埋め込みとして描画され、段落内では通常の画像になる。Nagi でも Page、Record、Journal から同じ画像へ `../assets/logo.png` で到達できる。
 
 ## リッチ URL 埋め込み
 
@@ -65,15 +65,15 @@ track asset import "<file>"    # copies the file into assets/ and prints the ref
 HTML 埋め込みは、埋め込みの後に `:height` オプションをとる（素の数値 = ピクセル。`%` または `vh` = ビューポート高の割合）。
 
 ```markdown
-![Demo](assets/demo.html) :height 480
-![Map](assets/map.html) :height 90%
+![Demo](../assets/demo.html) :height 480
+![Map](../assets/map.html) :height 90%
 ```
 
 ## フェンスレンダラー
 
 特別なフェンス付きブロックは、コードを表示する代わりに描画する。
 使える形式と選択基準は [DRAWING.md](DRAWING.md) にまとめている。
-完全な構文は track リポジトリのヘルプボールト `docs/help/note/` にあり、ヘルプサイトにも公開されている。
+詳細は Track のヘルプで確認できる。
 
 本文を書く際に知っておくべき2つの挙動:
 

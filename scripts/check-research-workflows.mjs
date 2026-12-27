@@ -7,12 +7,13 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 async function run(file, args, responses) {
   const source = (await readFile(new URL(`../plugins/note/skills/${file}`, import.meta.url), 'utf8'))
     .replace('export const meta', 'const meta')
-  const calls = [], logs = [], prompts = []
+  const calls = [], logs = [], prompts = [], schemas = []
   const result = await new AsyncFunction('args', 'agent', 'phase', 'pipeline', 'parallel', 'log', source)(
     args,
-    async (prompt, { label }) => {
+    async (prompt, { label, schema }) => {
       calls.push(label)
       prompts.push(prompt)
+      schemas.push(schema)
       assert.ok(Object.hasOwn(responses, label), `unexpected call: ${label}`)
       const value = responses[label]
       if (value instanceof Error) throw value
@@ -25,7 +26,8 @@ async function run(file, args, responses) {
   )
   assert.deepEqual(logs, result.execution.steps)
   assert.ok(Date.parse(result.execution.finished_at) >= Date.parse(result.execution.started_at))
-  return { result, calls, prompts }
+  assert.ok(prompts.every((prompt) => prompt.includes('vault を変更しない')))
+  return { result, calls, prompts, schemas }
 }
 
 const news = 'track-news-analysis/workflow.js'
@@ -80,7 +82,15 @@ const success = await run(watch, { ...watchArgs, assumptions: [watchArgs.assumpt
 })
 assert.equal(success.result.stressed[0].text, 'first')
 assert.ok(success.result.execution.steps.every((s) => s.status === 'succeeded'))
-assert.ok(success.prompts.some((prompt) => prompt.includes('--snapshot-dir') && prompt.includes('retrieved_at')))
+for (const label of ['stress:1', 'forecast']) {
+  const index = success.calls.indexOf(label)
+  const prompt = success.prompts[index]
+  assert.ok(prompt.includes('--snapshot-dir') && prompt.includes('retrieved_at'))
+  assert.ok(prompt.includes('manifest_path') && prompt.includes('citation_verified:false'))
+  assert.doesNotMatch(prompt, /track source save/)
+  const source = success.schemas[index].properties.source_provenance.items
+  assert.equal(source.properties.manifest_path.type, 'string')
+}
 await assert.rejects(run(watch, { ...watchArgs, maxStress: -1 }, {}), /non-negative integer/)
 await assert.rejects(run(news, { ...newsArgs, maxGapFills: 0.5 }, {}), /non-negative integer/)
 console.log('Workflow checks passed: success, partial failure, null responses, limits, retained results.')

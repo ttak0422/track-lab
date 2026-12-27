@@ -30,7 +30,7 @@ jobs:
       - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v31
       - name: Test the hash update guard
         run: python3 scripts/test_update_textlint_deps.py
-      - name: Verify lockfile hash
+      - name: Check direct versions and lockfile integrity fields
         run: nix run .#update-textlint-deps -- --check
       - name: Build and start the pinned textlint runtime
         run: |

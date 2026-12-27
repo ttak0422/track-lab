@@ -21,7 +21,7 @@ CLI を使う前に[実行環境](references/runtime.md)を読む。振り分け
 
 タスク化だけの依頼では登録・検証まで行い、実装には着手しない。継続中のタスク管理で記録が必要な場合にも使うが、通常の修正依頼や実装も含む依頼を取り込み手順だけで止めない。
 
-純粋なノート作成（note プラグインの `track-create-note`）、読み取り専用の検索（note プラグインの `track-search-notes`）、既に記録された項目の*実装*（[track-task-runner](../track-task-runner/SKILL.md)）にはこれを使わない。サイズの振り分けが必要なら先に [track-task-triage](../track-task-triage/SKILL.md) を使う。
+通常のノート作成と読み取り専用の検索には Track 本体の `track-create-note` と `track-search-notes` を使う。既存項目の実装は [track-task-runner](../track-task-runner/SKILL.md) へ渡す。サイズの振り分けが必要なら先に [track-task-triage](../track-task-triage/SKILL.md) を使う。
 
 ## 前提条件
 
@@ -52,20 +52,20 @@ track search --scope title --query "<project>"
 重複を登録しないよう、ノートを読み、既存のチェックリストを確認する。
 
 ```sh
-track export --id <note_id>
+track cite --id <note_id>
 ```
 
 `## TODO` と `## Bug` セクション（明示指定のフラットノートならそのタスクリスト）に、既に依頼内容をカバーする項目がないか確認する。あれば重複追加せず、必要なら既存項目を補強する。実装も依頼されていれば、その項目を使って続行する。なければステップ 4 へ進む。
 
 ### 3b. ノートが存在しない場合: 作成する
 
-ランナーが期待する2つのチェックリスト見出しを仕込みつつ、冪等にノートを作成する。
+検索が正常に完了し、同じプロジェクトのノートがない場合だけ、2つのチェックリスト見出しを含むページを作る。
 
 ```sh
-printf '## TODO\n\n## Bug\n' | track open --title "<project>"
+printf '## TODO\n\n## Bug\n' | track new --kind page --title "<project>"
 ```
 
-ステップ 2 と 3 の間にノートが現れていた場合、`open` は no-op なので安全である。
+タイトルが競合したらステップ 2 へ戻り、既存の内容を確認する。作成できた場合は返された `id` と `path` を使う。
 
 ### 4. 記録する前に明確化する
 
@@ -79,21 +79,23 @@ printf '## TODO\n\n## Bug\n' | track open --title "<project>"
 - [ ] <concise, actionable description of the request>
 ```
 
-フラットノートでは `track append` で末尾へ追加する。プロジェクトノートで対象見出しが欠けていれば、その見出しを追加する。
+[共通の編集手順](references/runtime.md#edit-a-checklist)で保存先と既存項目を確認する。対象の見出しが一意に決まる場合は、その下へ追加する。
 
-`track append` はノートの末尾にしか追加できないため、特定の見出しの下に行を置けない。`## Bug` または `## TODO` の下に項目を登録するには、**ノート本文を直接編集する**（ステップ 2/3 のパス）。対象の見出しの下、そのセクションの既存項目の後ろに `- [ ]` 行を挿入する。編集範囲と競合確認は[共通規約](references/runtime.md#task-conventions)に従う。
+```sh
+track capture --target "<project>##Bug" --body "- [ ] <bug report>"
+```
 
-セクションがまだ空の新規ノートでは、その行が単に見出しの下の最初のエントリになる。
+フラットノートでは `track append` で末尾へ追加する。見出しが欠けている場合だけ、最新の本文に必要な見出しと項目を加え、差分を確認して `track update` で保存する。同名見出しが複数ある場合は挿入先を明確にする。
 
 ### 6. 項目がプランを必要とする場合はプランノートを下書きする
 
 大半の項目はチェックリストの行だけで十分である。**プランノート**を書くのは、コードを書く*前に*開発者とエージェントが何かについて合意する必要がある場合だけである。未決定の設計判断、移行やロールバック経路を要するもの、ユーザーが最初に計画するよう明示的に求めた項目など。ファイル数だけで合意待ちにせず、既に承認された方針は再確認しない。
 
-同じ項目のプランが既にリンクされていれば、それを読み、必要な箇所を更新する。下書きには未決定の判断と承認状況を明記する。
+同じ項目のプランが既にリンクされていれば、それを読み、必要な箇所を更新する。リンクがなくても、作成前に `track resolve --term "<YYYYMMDD> <item summary>"` で前回の下書きを探す。同じプランが見つかれば再利用する。未作成の場合だけ以下を実行し、未決定の判断と承認状況を明記する。
 
 ```sh
 printf 'from [[<project>]]\n\n## Goal\n\n## Approach\n\n## Steps\n\n## Risks\n' \
-  | track new --title "<YYYYMMDD> <item summary>" --tag plan
+  | track new --kind page --title "<YYYYMMDD> <item summary>" --tag plan
 ```
 
 各セクションを埋め、物語的ではなく決定志向に保つ。
@@ -111,20 +113,12 @@ printf 'from [[<project>]]\n\n## Goal\n\n## Approach\n\n## Steps\n\n## Risks\n' 
 
 `track-task-runner` は項目を実装する前に、リンクされたプランを読む。
 
-### 7. 再インデックス
-
-検索・リンク・バックリンクを一貫させる。
-
-```sh
-track reindex
-```
-
 ## 検証
 
-項目が意図した見出しの下に入ったことを確認する。
+JSON の `body` で項目が意図した見出しの下に1回だけ入ったことを確認する。
 
 ```sh
-track export --id <note_id>     # the new - [ ] line appears under ## Bug or ## TODO
+track cite --id <note_id>     # the new - [ ] line appears under ## Bug or ## TODO
 ```
 
 それから、何をどこへ記録したかを1行でユーザーに伝える。たとえば「ノート (`<project>`) の `## Bug` に『<項目>』を記録しました」。ボールトには多くのノートがあるため、「記録しました」だけではどれが変わったのか伝わらない。

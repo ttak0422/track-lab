@@ -5,19 +5,17 @@ description: track ノートに埋め込む HTML ツールを作成・修正す�
 
 # Track Tool
 
-CLI を使う前に[実行環境](../track/references/runtime.md)を読む。
+Track v1 の公式スキル `track` に従い、CLI と対象 vault を確認する。
 
 ノートに埋め込むツールは、HTML アセット1枚として置かれ、サンドボックス iframe の中で動く。
 このスキルは、その制約の中で成立するツールの形を定める。
-構成図や C4 のビュー切替だけが必要なら、まず[描画フェンスの選択指針](../track-markdown/references/DRAWING.md#ダイアグラムの選び方)を使う。
+構成図や C4 のビュー切替だけが必要なら、まず[ダイアグラムの選び方](../track-markdown/references/DRAWING.md#ダイアグラムの選び方)を使う。
 Mermaid architecture や LikeC4 で表せる図に、手作業の SVG や独自 HTML ビューアを用意する必要はない。
 入力に応じた計算や独自の操作が必要な場合に、この HTML ツールを選ぶ。
-埋め込みの構文（`:height`、`:frame none`、リモート URL）は
-`../track-markdown/references/EMBEDS.md` の担当なので、ここでは繰り返さない。
+高さの指定やリモート URL の扱いは[埋め込みリファレンス](../track-markdown/references/EMBEDS.md#リッチ-url-埋め込み)を参照する。
 
 ## 前提条件
 
-- 真実の情報源として `track` CLI を使う。track のソースリポジトリでは `go run ./cmd/track` を代わりに使ってよい。
 - 成果物は HTML ファイル1枚である。ビルド、npm、React は使わない。
 - 埋め込まれたページは `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"` と `allow="clipboard-write"` で動く。`allow-same-origin` は付かない。
 
@@ -133,13 +131,13 @@ Pico は CDN 依存なので、オフラインでは無スタイルに落ちる�
 ## 置いて埋め込む
 
 ```sh
-track asset import ./<tool>.html     # assets/<tool>.html を返す
+track asset import "./<tool>.html"
 ```
 
-返ってきた参照を、ノート本文に埋め込む。オプションは並べて書ける。
+本文には返却 JSON の `ref` をそのまま使う。ファイル名や `../` を組み立てない。`vault_ref` はカバー画像など vault 基準の指定に使う。次は `ref` が `../assets/<tool>.html` の場合の例。
 
 ```markdown
-![<ツール名>](assets/<tool>.html) :height 560 :frame none
+![<ツール名>](../assets/<tool>.html) :height 560 :frame none
 ```
 
 `:frame none` を既定にする。枠と角丸が消え、ツールがノートの面に直接乗る。sandbox は変わらない。
@@ -147,7 +145,6 @@ track asset import ./<tool>.html     # assets/<tool>.html を返す
 高さは書き手が決める。
 フレームは自分の高さを親へ伝えられない（不透明オリジンであり、受け手もない）ので、`:height` を省くと既定の 360px のまま中身が縦にスクロールする。
 実際に使う画面幅で測った高さを指定し、スクロールが出ない状態にする。
-オプションの完全な形は `../track-markdown/references/EMBEDS.md` にある。
 
 ## 確認
 

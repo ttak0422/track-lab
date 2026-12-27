@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory(prefix="track-pdf-intake-") as temporary:
     directory = Path(temporary)
     env = {key: value for key, value in os.environ.items() if not key.startswith("TRACK_")}
     env.update(
+        HOME=str(directory),
         TRACK_CONFIG=str(directory / "config.yml"),
         TRACK_VAULT=str(directory / "vault"),
         TRACK_CACHE_DIR=str(directory / "cache"),
@@ -74,8 +75,10 @@ with tempfile.TemporaryDirectory(prefix="track-pdf-intake-") as temporary:
         return metadata, body, source_bytes, source
 
     def new(title: str, body: str) -> int:
-        track("new", "--title", title, "--body", body)
-        return int(track("resolve", "--term", title)["note_id"])
+        note = track("new", "--kind", "record", "--title", title, "--body", body)
+        assert Path(note["path"]).resolve() == (directory / "vault" / "record" / f"{note['id']}.md").resolve()
+        assert track("resolve", "--term", title)["note_id"] == note["id"]
+        return int(note["id"])
 
     def save(note_id: int, source: str, original: str, at: str) -> dict[str, object]:
         return track("source", "save", "--id", note_id, "--source", source,
@@ -96,6 +99,9 @@ with tempfile.TemporaryDirectory(prefix="track-pdf-intake-") as temporary:
     one, one_body, _, _ = extract("one-page", ["Only page"])
     assert one["page_count"] == 1 and one["empty_pages"] == [] and one_body == "Only page\f"
     one_id = new("One-page PDF", one_body)
+    track_fails("source", "save", "--id", one_id, "--source", "file:///fixtures/one-page.pdf",
+                "--format", "application/pdf", "--original", one["original_path"])
+    assert not track("source", "list", "--id", one_id)["versions"]
     one_save = save(one_id, "file:///fixtures/one-page.pdf", one["original_path"], "2026-09-18T09:00:00+09:00")
     one_record = one_save["record"]
     assert track("cite", "--id", one_record["note_id"], "--version", one_record["version"], "--page", 1)["body"] == "Only page"
