@@ -22,6 +22,8 @@ The [task plugin](plugins/task/README.md#conventions) works with plain Markdown 
 It reads the current note, checks the intended change and writes the revised Markdown.
 Leave older markers and dates in place. Activity by date is available through `track agenda`.
 The reader displays saved notes without running code or evaluating saved note queries.
+Use [`track-checklist`](tools/checklist/) to list items in selected files or notes
+and stage a one-item change for review in your editor.
 
 ## Installation
 
@@ -54,6 +56,7 @@ instructions. For agents that read `AGENTS.md`, see [OpenSkills](#openskills).
 
 From a Lab checkout, `nix build` builds `track-lab`. It includes all 18 Lab skills,
 the five [fetch commands](#fetch-tools) and [PDF extraction](#pdf-extraction).
+It also bundles [`track-checklist`](tools/checklist/) with its Markdown parser.
 To try the Web converter on a local file without installing anything, use `nix shell`.
 
 ```sh
@@ -65,8 +68,9 @@ nix shell .#track-lab -c track-fetch-web --note tools/fetch/internal/web/testdat
 
 | Package | Contents |
 | --- | --- |
-| `track-lab` (default) | Lab skills and the six commands |
+| `track-lab` (default) | Lab skills and all seven commands |
 | `track-lab-skills` | Only the skills under `share/agent-skills/` |
+| `track-checklist` | [List and review Markdown checkboxes](tools/checklist/) |
 | `fetch-tools` | All five `track-fetch-*` commands, also available individually |
 | `extract-pdf` | `track-extract-pdf` with Python and the PDF engine |
 

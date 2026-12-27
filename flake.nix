@@ -1,5 +1,5 @@
 {
-  description = "Track Lab skills, fetch tools and PDF extraction for Track workflows";
+  description = "Track Lab skills, checklists, fetch tools and PDF extraction for Track workflows";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -35,6 +35,14 @@
         track-fetch-kindle = fetchTool pkgs "track-fetch-kindle";
         track-fetch-rss = fetchTool pkgs "track-fetch-rss";
         track-fetch-web = fetchTool pkgs "track-fetch-web";
+
+        track-checklist = pkgs.writeShellApplication {
+          name = "track-checklist";
+          runtimeInputs = [ (pkgs.python3.withPackages (ps: [ ps.markdown-it-py ])) ];
+          text = ''
+            exec python3 ${./tools/checklist/track_checklist.py} "$@"
+          '';
+        };
 
         track-lab-skills = pkgs.runCommand "track-lab-skills" { } ''
           dest="$out/share/agent-skills"
@@ -187,7 +195,7 @@
         # Track owns the vault CLI. Lab only contributes its own commands and skills.
         track-lab = pkgs.buildEnv {
           name = "track-lab";
-          paths = [ track-lab-skills fetch-tools extract-pdf ];
+          paths = [ track-lab-skills track-checklist fetch-tools extract-pdf ];
           pathsToLink = [ "/bin" "/share/agent-skills" ];
         };
         default = track-lab;
@@ -233,6 +241,8 @@
             for name in elem jquants kindle rss web; do
               test -x "$lab/bin/track-fetch-$name"
             done
+
+            python3 ${./tools/checklist/test_checklist.py} "$lab/bin/track-checklist"
 
             "$lab/bin/track-fetch-web" --note ${./tools/fetch/internal/web/testdata/minimal.html} > note.md
             grep -Fq 'One short paragraph' note.md
@@ -283,6 +293,7 @@
         default = pkgs.mkShell {
           packages = [
             self.packages.${pkgs.stdenv.hostPlatform.system}.textlint
+            self.packages.${pkgs.stdenv.hostPlatform.system}.track-checklist
             self.packages.${pkgs.stdenv.hostPlatform.system}.extract-pdf
             self.packages.${pkgs.stdenv.hostPlatform.system}.pdf-engine
             pkgs.python3
