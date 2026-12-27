@@ -48,6 +48,13 @@ for safe updates and worklog moves.
 
 実装は[共通方針](references/runtime.md#worktrees-and-parallel-execution)に従い、専用ブランチと worktree を既定とする。同じ作業を現在のブランチで対応中なら継続し、独立した項目は可能なら別エージェントで並列実行する。ノート更新は調整役が直列に行う。記録・振り分け・棚卸しだけなら worktree は不要。
 
+## Checklist command
+
+Use the optional [`track-checklist` command](../../tools/checklist/) to collect items
+from selected notes or ordinary Markdown files. For example, run
+`track-checklist list --id 42 --state open`. Preview a single change and apply it to
+a private copy, then review the diff in your editor before saving the original.
+
 ## Requirements
 
 - Track v1 の `track` CLI が `PATH` 上にあり、ユーザーの通常のボールトに対して解決できること。
