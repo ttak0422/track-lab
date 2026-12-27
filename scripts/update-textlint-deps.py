@@ -1,53 +1,42 @@
-#!/usr/bin/env python3
-"""Recompute the textlint npm hash using prefetch-npm-deps from this flake.
+"""Check textlint's exact versions and lockfile inputs without fetching packages.
 
-Run at the checkout root: nix run .#update-textlint-deps
-Check without writing:   nix run .#update-textlint-deps -- --check
-Then verify:             nix build .#textlint --no-link
+The existing nix run .#update-textlint-deps entry point is now read-only.
+Nix verifies each tarball against the lockfile when building .#textlint.
 """
 
 import argparse
-import re
-import subprocess
-import sys
+import json
 from pathlib import Path
+
+
+def check(root):
+    folder = root / "nix/textlint"
+    manifest = json.loads((folder / "package.json").read_text(encoding="utf-8"))
+    lock = json.loads((folder / "package-lock.json").read_text(encoding="utf-8"))
+    packages = lock["packages"]
+    direct = manifest["dependencies"]
+    if not direct or direct != packages[""]["dependencies"]:
+        raise ValueError("package.json and package-lock.json disagree on direct dependencies")
+    # importNpmLock rewrites direct dependencies to file: URLs before npm sees them.
+    for name, version in direct.items():
+        if packages[f"node_modules/{name}"]["version"] != version:
+            raise ValueError(f"expected an exact lockfile pin for {name} at {version}")
+    for path, package in packages.items():
+        if path and (not package.get("resolved") or not package.get("integrity")):
+            raise ValueError(f"{path} needs a resolved URL and integrity hash")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail on a stale hash without writing")
+    parser.add_argument("--check", action="store_true", help="check only (now the default)")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="checkout root (default: cwd)")
     args = parser.parse_args()
-    flake = args.root / "flake.nix"
-    lock = args.root / "nix/textlint/package-lock.json"
-    source = flake.read_text()
-    pattern = re.compile(r'(npmDepsHash\s*=\s*")([^"\n]+)("\s*;)')
-    matches = list(pattern.finditer(source))
-    if len(matches) != 1:
-        parser.error("expected exactly one npmDepsHash in flake.nix; refusing an ambiguous update")
-    # Use the executable supplied by the Nix app, never an unpinned npx tool.
-    result = subprocess.run(["prefetch-npm-deps", str(lock)], text=True, capture_output=True)
-    if result.stderr:
-        print(result.stderr, file=sys.stderr, end="")
-    if result.returncode:
-        return result.returncode
-    actual = result.stdout.strip()
-    if not re.fullmatch(r"sha256-[A-Za-z0-9+/]{43}=", actual):
-        parser.error("prefetch-npm-deps did not return one SHA-256 SRI hash")
-    current = matches[0].group(2)
-    if current == actual:
-        print(f"textlint npmDepsHash is current: {actual}")
-        return 0
-    if args.check:
-        print(f"stale textlint npmDepsHash: {current}\nexpected: {actual}\n"
-              "Run nix run .#update-textlint-deps, then nix build .#textlint --no-link.",
-              file=sys.stderr)
-        return 1
-    match = matches[0]
-    flake.write_text(source[:match.start(2)] + actual + source[match.end(2):])
-    print(f"Updated textlint npmDepsHash: {actual}")
-    return 0
+    try:
+        check(args.root)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        parser.error(f"invalid textlint dependencies: {exc}")
+    print("textlint dependency pins and lockfile inputs agree")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
