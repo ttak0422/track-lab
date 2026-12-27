@@ -1,7 +1,7 @@
 {
   "name": "note",
-  "version": "0.11.0",
-  "description": "Write Track Markdown, clip web pages and PDFs, prepare research reports and watch reviews, edit Japanese prose and embed tools in Track v1.",
+  "version": "0.12.0",
+  "description": "Write Track Markdown, review note indexes and citations, clip web pages and PDFs, prepare reports and watch reviews, edit Japanese prose and embed tools in Track v1.",
   "author": {
     "name": "track-lab"
   },
@@ -9,7 +9,7 @@
   "interface": {
     "displayName": "Note",
     "shortDescription": "Write Track Markdown and turn sources into reports and explainers.",
-    "longDescription": "Use Track Markdown to link notes, embed diagrams and build interactive tools. Work with the Track v1 CLI and official skills to retain sources, write reports and explainers, and review recurring observations. Install the task plugin for project checklists.",
+    "longDescription": "Use Track Markdown to link notes, embed diagrams and build interactive tools. Check which notes belong under a page and verify heading and block citations. Work with the Track v1 CLI and official skills to retain sources, write reports and explainers, and review recurring observations. Install the task plugin for project checklists.",
     "developerName": "track-lab",
     "category": "Productivity",
     "capabilities": [

@@ -6,11 +6,11 @@
 Track Lab adds research, writing and project workflows to **Track v1**. The
 [official Track plugin](https://github.com/ttak0422/track/tree/main/plugins/track)
 provides six skills for CLI use, document kinds, search, comments, source versions and migration.
-Install these alongside the Lab plugins you use. Lab adds 17 skills across two plugins.
+Install these alongside the Lab plugins you use. Lab adds 18 skills across two plugins.
 
 | Plugin | Workflows |
 | --- | --- |
-| [note](plugins/note/) (12 skills) | Write [Track Markdown](plugins/note/skills/track-markdown/SKILL.md), clip Web pages and PDFs, write reports and explainers, review recurring observations, edit Japanese prose and embed HTML tools. |
+| [note](plugins/note/) (13 skills) | Write [Track Markdown](plugins/note/skills/track-markdown/SKILL.md), [review note indexes and citations](plugins/note/README.md#note-index-review), clip Web pages and PDFs, write reports and explainers, review recurring observations, edit Japanese prose and embed HTML tools. |
 | [task](plugins/task/) (5 skills) | Triage requests, maintain Markdown checklists, work through open items and review dated worklogs. |
 
 The official `track-create-note` skill chooses the document kind by purpose. For example,
@@ -52,7 +52,7 @@ instructions. For agents that read `AGENTS.md`, see [OpenSkills](#openskills).
 
 ### With Nix
 
-From a Lab checkout, `nix build` builds `track-lab`. It includes all 17 Lab skills,
+From a Lab checkout, `nix build` builds `track-lab`. It includes all 18 Lab skills,
 the five [fetch commands](#fetch-tools) and [PDF extraction](#pdf-extraction).
 To try the Web converter on a local file without installing anything, use `nix shell`.
 
