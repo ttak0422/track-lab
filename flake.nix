@@ -128,13 +128,17 @@
           '';
         };
 
-        # textlint と ai-writing preset を lock ごと nix store に固定する。
-        # npx が版を引き直さないので、誰が実行しても指摘が一致する。
+        # Fetch each tarball using its lockfile integrity hash, including Dependabot updates.
         textlint = pkgs.buildNpmPackage {
           pname = "track-lab-textlint";
           version = "0.1.0";
           src = ./nix/textlint;
-          npmDepsHash = "sha256-eVLnSAGwsJhv/k78tzp4o/p9HxH9m+R3emu5iXO8Wz8=";
+          # Check the original version constraints before importNpmLock substitutes store URLs.
+          preConfigure = ''
+            npm ci --dry-run --offline --ignore-scripts --no-audit --no-fund
+          '';
+          npmDeps = pkgs.importNpmLock { npmRoot = ./nix/textlint; };
+          npmConfigHook = pkgs.importNpmLock.npmConfigHook;
           dontNpmBuild = true;
           nativeBuildInputs = [ pkgs.makeWrapper ];
           installPhase = ''
@@ -150,7 +154,7 @@
 
         update-textlint-deps = pkgs.writeShellApplication {
           name = "track-lab-update-textlint-deps";
-          runtimeInputs = [ pkgs.prefetch-npm-deps pkgs.python3 ];
+          runtimeInputs = [ pkgs.python3 ];
           text = ''
             exec python3 ${./scripts/update-textlint-deps.py} "$@"
           '';
