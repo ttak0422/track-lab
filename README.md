@@ -186,6 +186,12 @@ by name or build all five with `nix build .#fetch-tools`.
 nix run .#track-fetch-web -- --note tools/fetch/internal/web/testdata/minimal.html
 ```
 
+## Copy a selection from Neovim
+
+The optional [TrackQuote plugin](tools/nvim-quote/) copies a Visual selection,
+its byte range, the note ID and the saved body's hash as JSON. Load it from a
+checkout to try it without changing your Neovim configuration.
+
 ## PDF extraction
 
 Only local PDF intake needs this helper. The Python standard-library wrapper uses

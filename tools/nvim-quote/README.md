@@ -1,0 +1,48 @@
+# Copy a Track quote from Neovim
+
+This optional plugin copies one Visual selection as JSON. It calls the Track v1
+CLI and does not require the Track editor plugin or a background service.
+
+## Try it
+
+Start Neovim 0.12 or later with `track` on PATH. Load the plugin from a Lab
+checkout for this session.
+
+```vim
+:source /path/to/track-lab/tools/nvim-quote/plugin/track_quote.lua
+```
+
+Open a saved page or record. Select text with `v` or whole lines with `V`, press
+`:` and type `TrackQuote`. Keep the Visual range Neovim inserts. The default
+target is the system clipboard (`+`). Use `TrackQuote a` to keep the result in
+register `a` instead. Review it with `:echo getreg('a')` before sharing.
+
+The payload contains just these five fields.
+
+| Field | Meaning |
+| --- | --- |
+| `note_id` | Numeric ID within the source vault |
+| `content_hash` | Full SHA-256 from `track cite` for the saved Markdown body |
+| `quote` | Selected source text, including markup and internal line endings |
+| `start`, `end` | Zero-based UTF-8 offsets in that body, end exclusive |
+
+To verify a quote, choose the same vault, run `track cite --id ID`, compare the
+full hash and check that the byte slice `[start, end)` in the UTF-8 body equals
+the quote. A repeated phrase has a distinct range. A later edit can invalidate
+the citation. This command does not archive a source version.
+
+The command resolves title symlinks before selecting the vault. It requires
+an unmodified UTF-8 file with LF or CRLF and no byte-order mark. Linewise
+quotes omit the final line ending. Empty, blockwise and unmappable selections
+are rejected. Save or reconcile the file first if the saved body differs.
+The clipboard may be shared with other applications. The payload omits the
+title, local path, vault name and unselected text.
+
+## Test
+
+From the repository root, run the following command with Track v1 on PATH.
+The test uses temporary vaults and an in-memory clipboard provider.
+
+```sh
+nvim --headless -u NONE -i NONE -n -l tools/nvim-quote/test.lua
+```
