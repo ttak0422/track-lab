@@ -240,6 +240,17 @@ nix run .#lint
 nix run .#lint -- path/to/note.md
 ```
 
+When updating textlint or its preset, change the exact versions in
+`nix/textlint/package.json` and regenerate the adjacent lockfile. Nix uses the
+integrity hash of each locked tarball. The existing `nix run .#update-textlint-deps`
+command now checks the pins and required lockfile fields without writing files.
+Run `nix build .#textlint --no-link` to verify the fetched packages.
+
+The preset runs through textlint, which currently requests `glob` 13. The npm
+override selects `glob` 14.0.9 for that dependency to pick up the file matching
+fixes in `glob` and `minimatch`. When textlint moves off 13, remove the override,
+regenerate the lockfile and check file selection and `.textlintignore` again.
+
 Review wording findings with [track-japanese-tech-writing](plugins/note/skills/track-japanese-tech-writing/SKILL.md)
 and the [Track Markdown prose style guide](plugins/note/skills/track-markdown/references/PROSE_STYLE.md).
 Preserve necessary qualifications and source records when editing.

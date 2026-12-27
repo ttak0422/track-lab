@@ -30,10 +30,18 @@ jobs:
       - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v31
       - name: Test the hash update guard
         run: python3 scripts/test_update_textlint_deps.py
-      - name: Verify lockfile hash
+      - name: Check direct versions and lockfile integrity fields
         run: nix run .#update-textlint-deps -- --check
       - name: Build and start the pinned textlint runtime
         run: |
           textlint_path=$(nix build .#textlint --no-link --print-out-paths)
           "$textlint_path/bin/textlint" --version
           printf '%s\n' 'これは確認用の文章です。' | "$textlint_path/bin/textlint" --stdin --stdin-filename smoke.md --config .textlintrc.json
+
+          # Exercise textlint's glob override, including its ignore-file handling.
+          mkdir -p lint-fixture/nested
+          printf '%s\n' 'これは確認用の文章です。' > lint-fixture/nested/対象.md
+          cp lint-fixture/nested/対象.md lint-fixture/nested/ignored.md
+          printf '%s\n' 'lint-fixture/**/ignored.md' > lint-fixture/ignore
+          "$textlint_path/bin/textlint" --format json --ignore-path lint-fixture/ignore \
+            'lint-fixture/**/*.md' | jq -e 'map(.filePath | endswith("/nested/対象.md")) == [true]'
