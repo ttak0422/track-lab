@@ -69,6 +69,19 @@ local ok, err = xpcall(function()
   verify(clipboard, id, text, #"非公開の行\n採用する。", "採用する")
   assert(not clipboard:find("非公開の行", 1, true) and not clipboard:find(tmp, 1, true))
   local first = clipboard
+
+  -- A Visual line on a closed fold includes text the user cannot see.
+  vim.wo.foldmethod = "manual"
+  vim.cmd("1,3fold")
+  assert(vim.fn.foldclosed(2) == 1)
+  select_text("2G0V")
+  execute("'<,'>TrackQuote", "closed fold")
+  vim.cmd("normal! zR")
+  select_text("2G0V")
+  execute("'<,'>TrackQuote a")
+  verify(vim.fn.getreg("a"), id, text, #"非公開の行\n", "採用する。採用する")
+  vim.cmd("normal! zE")
+
   select_text("3G0lv2G0")
   execute("'<,'>TrackQuote a")
   verify(vim.fn.getreg("a"), id, text, #"非公開の行\n", "採用する。採用する\n😀é")

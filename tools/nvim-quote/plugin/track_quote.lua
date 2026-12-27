@@ -20,6 +20,14 @@ local function selection(opts)
     or (mode ~= "v" and mode ~= "V") then
     error("select text in characterwise or linewise Visual mode")
   end
+  -- A single visible fold can stand for the entire document in a diff window.
+  if vim.wo.foldenable then
+    for line = opts.line1, opts.line2 do
+      if vim.fn.foldclosed(line) ~= -1 then
+        error("selection contains a closed fold, open it and select the text again")
+      end
+    end
+  end
   local region = { type = mode, exclusive = vim.o.selection == "exclusive" }
   local positions = vim.fn.getregionpos(a, b, region)
   local eol = vim.bo.fileformat == "dos" and "\r\n" or "\n"

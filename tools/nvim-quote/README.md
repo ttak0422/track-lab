@@ -39,7 +39,10 @@ identifies the original selection by byte range and hash.
 The command resolves title symlinks before selecting the vault. It requires
 an unmodified UTF-8 file with LF or CRLF and no byte-order mark. Linewise
 quotes omit the final line ending. Empty, blockwise and unmappable selections
-are rejected. Save or reconcile the file first if the saved body differs.
+are rejected. A closed fold can hide an entire note in a diff window. If the
+selection touches one, the command leaves the register unchanged. Open the fold
+with `zo` and select the visible text again. Save or reconcile the file first if
+the saved body differs.
 The clipboard may be shared with other applications. The payload omits the
 title, local path, vault name and unselected text.
 
