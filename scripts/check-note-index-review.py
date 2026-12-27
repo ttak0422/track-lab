@@ -12,7 +12,7 @@ NOTES = {
     701: ("page", "端末移行", "運用メモ"),
     711: ("page", "移行手順", "up:: [[端末移行]]\n\n## 準備\n鍵を確認する。"),
     712: ("record", "実機試験", "up:: [[端末移行]]\n\n印刷できた。 ^ok"),
-    713: ("record", "雑記", "関連 [[端末移行]]\n\n## 所見\n一つ目。\n\n## 所見\n二つ目。"),
+    713: ("record", "雑記", "関連 [[端末移行]] と [[別表記]]\n\n## 所見\n一つ目。\n\n## 所見\n二つ目。"),
     714: ("page", "別表記", "up:: 端末移行"),
 }
 
@@ -28,7 +28,7 @@ def check(binary, root):
         "XDG_CONFIG_HOME": str(root / "config"),
         "XDG_CACHE_HOME": str(root / "cache"),
         "TRACK_CONFIG": str(config),
-        "TRACK_CACHE": str(root / "cache"),
+        "TRACK_CACHE_DIR": str(root / "cache"),
         "TRACK_VAULT": str(vault),
     }
     registry = f"vaults:\n  review: {json.dumps(str(vault))}\n"
@@ -102,6 +102,14 @@ def check(binary, root):
         sources = rows(links["backlinks"])
         assert sources == {**children, 713: ("record", "雑記")}
         assert sources.keys() - children.keys() == {713}
+        # The link in 713 was written before the target 714 existed. The current
+        # index can omit this edge even though the title resolves and cite finds it.
+        earlier = track("backlinks", "--id", "714")
+        assert not earlier["unavailable"]
+        assert set(rows(earlier["backlinks"])) <= {713}
+        source = track("cite", "--id", "713")
+        assert source["note_id"] == 713 and source["pinned"] is False
+        assert "[[別表記]]" in source["body"]
         review_references()
         assert documents() == baseline, "a read changed a note or sidecar"
 

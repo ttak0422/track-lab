@@ -52,6 +52,11 @@ track --vault NAME backlinks --id "$id"
   fails, retain confirmed children and mark the backlink-only count **unknown**.
   If navigation fails or is incomplete, report membership and backlink-only counts
   as **unknown**. Keep verified rows and leave other relationships unclassified.
+- A source can link to a title before that note exists. Even after the title resolves,
+  the index may omit the link. If the user supplied a source to check, read its
+  current body with `track --vault NAME cite --id "$source_id"`. Report a confirmed
+  but unindexed reference separately. Keep it out of indexed counts and leave
+  reindexing for a separate request. An empty list alone cannot rule out a link.
 - Name the vault, parent title and ID. Label the scope **current index**, flag possible
   staleness after manual edits, and give a count for each group. Include each note's
   title, ID, kind and relationship once. Report zero only for a complete, empty group.

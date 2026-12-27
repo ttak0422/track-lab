@@ -90,7 +90,9 @@ Before editing a parent page, ask `$track-note-index-review` for either check or
 
 The reply reflects the selected vault's current index and the requested citations.
 This experimental skill leaves notes unchanged. After a manual edit to a parent link,
-the index can be stale until rebuilt. Line ranges in the current body can change with edits.
+the index can be stale until rebuilt. A link written before its target existed can also
+be missing. Supply the source ID to check the saved text directly. Line ranges in
+the current body can change with edits.
 
 To run the offline CLI check from this checkout, select a reviewed Track v1 binary.
 
@@ -99,8 +101,9 @@ python3 scripts/check-note-index-review.py "$(command -v track)"
 ```
 
 The test creates five notes in a temporary vault with its own home, registry and cache.
-It checks child and backlink groups, unique and ambiguous citations, missing targets,
-read failures and unchanged documents after two passes. It does not run an agent.
+It checks child and backlink groups, links written before their targets, unique and
+ambiguous citations, missing targets, read failures and unchanged documents after
+two passes. It does not run an agent.
 To review the wording separately, try the prompts above with equivalent test notes.
 
 ## Requirements
