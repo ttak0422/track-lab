@@ -41,12 +41,11 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	return runWithHTTPClient(args, stdout, stderr, nil)
+	return runWithClientAndClock(args, stdout, stderr, nil, time.Now)
 }
 
-// runWithHTTPClient keeps the CLI testable with an in-memory HTTP transport. Production calls run,
-// which always constructs the SSRF-guarded client for URL acquisition.
-func runWithHTTPClient(args []string, stdout, stderr io.Writer, client *http.Client) int {
+// A nil client selects the guarded HTTP transport used by the CLI.
+func runWithClientAndClock(args []string, stdout, stderr io.Writer, client *http.Client, now func() time.Time) int {
 	fs := flag.NewFlagSet("track-fetch-web", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	urlFlag := fs.String("url", "", "page URL (http/https), or a local file path for testing; a bare argument works too")
@@ -85,11 +84,13 @@ func runWithHTTPClient(args []string, stdout, stderr io.Writer, client *http.Cli
 		return 2
 	}
 
-	original, pageURL, finalURL, lastModified, retrievedAt, err := acquire(source, *timeout, client)
+	original, pageURL, finalURL, lastModified, err := acquire(source, *timeout, client)
 	if err != nil {
 		return fail(stderr, err)
 	}
 
+	// Timestamp the complete body once, before extraction or any output work.
+	retrievedAt := now().UTC()
 	page, err := web.Extract(bytes.NewReader(original), pageURL)
 	if err != nil {
 		return fail(stderr, err)
@@ -163,28 +164,27 @@ func isHTTPSource(source string) bool {
 	return err == nil && parsed.Host != "" && (strings.EqualFold(parsed.Scheme, "http") || strings.EqualFold(parsed.Scheme, "https"))
 }
 
-// acquire returns one complete response body, its final URL, and the instant the body was fully
-// received, plus the HTTP modification label. Local files remain useful for replay and tests but
-// have no base URL, final URL, or response headers.
-func acquire(source string, timeout time.Duration, client *http.Client) ([]byte, *url.URL, string, string, time.Time, error) {
+// acquire returns a complete response body, final URL and HTTP modification label.
+// Local files have no base URL, final URL or response headers.
+func acquire(source string, timeout time.Duration, client *http.Client) ([]byte, *url.URL, string, string, error) {
 	if !isHTTPSource(source) {
 		f, err := os.Open(source)
 		if err != nil {
-			return nil, nil, "", "", time.Time{}, err
+			return nil, nil, "", "", err
 		}
 		body, readErr := io.ReadAll(io.LimitReader(f, maxResponseBytes+1))
 		closeErr := f.Close()
 		if readErr != nil || closeErr != nil {
-			return nil, nil, "", "", time.Time{}, errors.Join(readErr, closeErr)
+			return nil, nil, "", "", errors.Join(readErr, closeErr)
 		}
 		if len(body) > maxResponseBytes {
-			return nil, nil, "", "", time.Time{}, fmt.Errorf("read %s: file exceeds %d bytes", source, maxResponseBytes)
+			return nil, nil, "", "", fmt.Errorf("read %s: file exceeds %d bytes", source, maxResponseBytes)
 		}
-		return body, nil, "", "", time.Now().UTC(), nil
+		return body, nil, "", "", nil
 	}
 	req, err := http.NewRequest(http.MethodGet, source, nil)
 	if err != nil {
-		return nil, nil, "", "", time.Time{}, err
+		return nil, nil, "", "", err
 	}
 	// A realistic UA and HTML Accept header keep sites from serving an empty or bot page.
 	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; track/0.1; +https://github.com/ttak0422/track-lab)")
@@ -194,15 +194,15 @@ func acquire(source string, timeout time.Duration, client *http.Client) ([]byte,
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, nil, "", "", time.Time{}, err
+		return nil, nil, "", "", err
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
-		return nil, nil, "", "", time.Time{}, fmt.Errorf("fetch %s: HTTP %s", source, resp.Status)
+		return nil, nil, "", "", fmt.Errorf("fetch %s: HTTP %s", source, resp.Status)
 	}
 	if ct := resp.Header.Get("Content-Type"); ct != "" && !strings.Contains(strings.ToLower(ct), "html") {
 		resp.Body.Close()
-		return nil, nil, "", "", time.Time{}, fmt.Errorf("fetch %s: unsupported content type %q (expected HTML)", source, ct)
+		return nil, nil, "", "", fmt.Errorf("fetch %s: unsupported content type %q (expected HTML)", source, ct)
 	}
 	lastModified := resp.Header.Get("Last-Modified")
 	// Reading into one bounded body lets snapshot mode save exactly the bytes that Extract parses.
@@ -210,17 +210,17 @@ func acquire(source string, timeout time.Duration, client *http.Client) ([]byte,
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	closeErr := resp.Body.Close()
 	if readErr != nil || closeErr != nil {
-		return nil, nil, "", "", time.Time{}, errors.Join(readErr, closeErr)
+		return nil, nil, "", "", errors.Join(readErr, closeErr)
 	}
 	if len(body) > maxResponseBytes {
-		return nil, nil, "", "", time.Time{}, fmt.Errorf("fetch %s: response exceeds %d bytes", source, maxResponseBytes)
+		return nil, nil, "", "", fmt.Errorf("fetch %s: response exceeds %d bytes", source, maxResponseBytes)
 	}
 	final := req.URL
 	if resp.Request != nil && resp.Request.URL != nil {
 		final = resp.Request.URL
 	}
 	// resp.Request.URL is the final URL after redirects; relative links resolve against it.
-	return body, final, final.String(), lastModified, time.Now().UTC(), nil
+	return body, final, final.String(), lastModified, nil
 }
 
 // cgnat is the carrier-grade NAT range (RFC 6598), which net.IP.IsPrivate does not cover but is
