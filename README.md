@@ -240,6 +240,14 @@ python3 scripts/test-openskills-layout.py
 To exercise the real CLI, populate npm's cache with `openskills@1.5.0`, then run
 `scripts/test-openskills-cli.sh`. It uses a temporary home and project with npm offline.
 
+### Optional code checks
+
+Run `./scripts/deslop` to check Python, JavaScript, the Go fetcher and
+the Rust PDF engine with a Nix-pinned
+[deslop-please](https://github.com/deterministic-machines/deslop-please).
+Run `./scripts/deslop --all` to include known findings. Remove resolved
+entries from `.deslop-please.allow` at the root or in `tools/fetch/`.
+
 ### Lint
 
 The flake pins [textlint-rule-preset-ai-writing](https://github.com/textlint-ja/textlint-rule-preset-ai-writing)

@@ -1,0 +1,3 @@
+# Known deslop-please findings. Remove entries as they are resolved.
+time-in-test github.com/ttak0422/track-lab/tools/fetch/cmd/track-fetch-web/TestEventTimeUsesRetrievalWhenOnlyModifiedMetadataExists
+time-in-test github.com/ttak0422/track-lab/tools/fetch/cmd/track-fetch-web/TestSnapshotModeWritesRawResponseAndManifestOnly
