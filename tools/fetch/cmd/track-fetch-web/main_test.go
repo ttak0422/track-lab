@@ -19,6 +19,10 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
 
+func retrievalTime() time.Time {
+	return time.Date(2026, 7, 4, 12, 34, 56, 123456789, time.FixedZone("JST", 9*60*60))
+}
+
 type failedOutput struct{}
 
 func (failedOutput) Write([]byte) (int, error) { return 0, errors.New("simulated broken pipe") }
@@ -33,6 +37,7 @@ func TestSnapshotModeWritesRawResponseAndManifestOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
+	body := strings.NewReader(string(raw))
 	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		calls++
 		finalRequest := req.Clone(req.Context())
@@ -40,15 +45,18 @@ func TestSnapshotModeWritesRawResponseAndManifestOnly(t *testing.T) {
 		return &http.Response{
 			StatusCode: http.StatusOK,
 			Header:     http.Header{"Content-Type": []string{"text/html; charset=utf-8"}},
-			Body:       io.NopCloser(strings.NewReader(string(raw))),
+			Body:       io.NopCloser(body),
 			Request:    finalRequest,
 		}, nil
 	})}
 	dir := filepath.Join(t.TempDir(), "snapshot")
 	var stdout, stderr strings.Builder
-	start := time.Now().UTC()
-	code := runWithHTTPClient([]string{"--snapshot-dir", dir, source}, &stdout, &stderr, client)
-	end := time.Now().UTC()
+	code := runWithClientAndClock([]string{"--snapshot-dir", dir, source}, &stdout, &stderr, client, func() time.Time {
+		if body.Len() != 0 {
+			t.Fatal("retrieval timestamp taken before reading the complete response")
+		}
+		return retrievalTime()
+	})
 	if code != 0 {
 		t.Fatalf("run code=%d stderr=%s", code, stderr.String())
 	}
@@ -98,12 +106,8 @@ func TestSnapshotModeWritesRawResponseAndManifestOnly(t *testing.T) {
 	if values.SchemaVersion != 1 || values.SourceURL != source || values.FinalURL != final || values.ExtractionMethod != "readability-v1" {
 		t.Fatalf("manifest identity = %+v", values)
 	}
-	retrievedAt, err := time.Parse(time.RFC3339Nano, values.RetrievedAt)
-	if err != nil {
-		t.Fatalf("retrieved_at is not RFC3339: %q: %v", values.RetrievedAt, err)
-	}
-	if retrievedAt.Before(start) || retrievedAt.After(end) {
-		t.Fatalf("retrieved_at %s is outside acquisition interval [%s, %s]", retrievedAt, start, end)
+	if values.RetrievedAt != "2026-07-04T03:34:56.123456789Z" {
+		t.Fatalf("retrieved_at = %q, want exact UTC retrieval time", values.RetrievedAt)
 	}
 	if values.Published.Raw != "2026-07-02" || values.Published.Precision != "date" || values.Published.Timestamp != nil {
 		t.Fatalf("published = %+v", values.Published)
@@ -165,7 +169,7 @@ func TestSnapshotModeDoesNotOverwriteAndRequiresURL(t *testing.T) {
 	paths := make([]string, 0, 2)
 	for range 2 {
 		var stdout, stderr strings.Builder
-		if code := runWithHTTPClient([]string{"--snapshot-dir", dir, "https://example.test"}, &stdout, &stderr, client); code != 0 {
+		if code := runWithClientAndClock([]string{"--snapshot-dir", dir, "https://example.test"}, &stdout, &stderr, client, retrievalTime); code != 0 {
 			t.Fatalf("snapshot in an existing container failed: %s", stderr.String())
 		}
 		var manifest struct {
@@ -189,7 +193,7 @@ func TestSnapshotModeDoesNotOverwriteAndRequiresURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	var localOut, localErr strings.Builder
-	if code := runWithHTTPClient([]string{"--snapshot-dir", filepath.Join(t.TempDir(), "not-created"), local}, &localOut, &localErr, client); code != 2 {
+	if code := runWithClientAndClock([]string{"--snapshot-dir", filepath.Join(t.TempDir(), "not-created"), local}, &localOut, &localErr, client, retrievalTime); code != 2 {
 		t.Fatalf("local file snapshot code=%d stderr=%s", code, localErr.String())
 	}
 	if localOut.Len() != 0 {
@@ -205,7 +209,7 @@ func TestSnapshotRejectsOversizedResponseWithoutFilesOrManifest(t *testing.T) {
 	})}
 	dir := filepath.Join(t.TempDir(), "oversized")
 	var stdout, stderr strings.Builder
-	if code := runWithHTTPClient([]string{"--snapshot-dir", dir, source}, &stdout, &stderr, client); code == 0 {
+	if code := runWithClientAndClock([]string{"--snapshot-dir", dir, source}, &stdout, &stderr, client, retrievalTime); code == 0 {
 		t.Fatal("oversized response unexpectedly succeeded")
 	}
 	if stdout.Len() != 0 {
@@ -227,7 +231,7 @@ func TestSnapshotManifestWriteFailureRemovesPartialSnapshot(t *testing.T) {
 	})}
 	dir := filepath.Join(t.TempDir(), "snapshot")
 	var stderr strings.Builder
-	if code := runWithHTTPClient([]string{"--snapshot-dir", dir, source}, failedOutput{}, &stderr, client); code == 0 {
+	if code := runWithClientAndClock([]string{"--snapshot-dir", dir, source}, failedOutput{}, &stderr, client, retrievalTime); code == 0 {
 		t.Fatal("snapshot succeeded despite a manifest stdout failure")
 	}
 	if !strings.Contains(stderr.String(), "simulated broken pipe") {
@@ -245,9 +249,8 @@ func TestEventTimeUsesRetrievalWhenOnlyModifiedMetadataExists(t *testing.T) {
 	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{"text/html"}, "Last-Modified": []string{"Thu, 01 Jan 2026 00:00:00 GMT"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 	})}
-	start := time.Now().UTC()
 	var stdout, stderr strings.Builder
-	if code := runWithHTTPClient([]string{source}, &stdout, &stderr, client); code != 0 {
+	if code := runWithClientAndClock([]string{source}, &stdout, &stderr, client, retrievalTime); code != 0 {
 		t.Fatalf("run code=%d stderr=%s", code, stderr.String())
 	}
 	var record struct {
@@ -268,12 +271,8 @@ func TestEventTimeUsesRetrievalWhenOnlyModifiedMetadataExists(t *testing.T) {
 	if err := json.Unmarshal([]byte(strings.TrimSpace(stdout.String())), &record); err != nil {
 		t.Fatal(err)
 	}
-	got, err := time.Parse(time.RFC3339Nano, record.Time)
-	if err != nil {
-		t.Fatalf("event time is not RFC3339: %q", record.Time)
-	}
-	if got.Before(start.Truncate(time.Second)) || got.After(time.Now().UTC().Truncate(time.Second)) || record.URL != source {
-		t.Fatalf("event time/source = %s / %q; modified time must not be publication time", got, record.URL)
+	if record.Time != "2026-07-04T03:34:56Z" || record.URL != source {
+		t.Fatalf("event time/source = %s / %q, want retrieval time and source URL", record.Time, record.URL)
 	}
 	if record.Published.Raw != "" || record.Published.Precision != "absent" || record.Published.Timestamp != nil {
 		t.Fatalf("published metadata was inferred from Last-Modified: %+v", record.Published)
@@ -281,7 +280,7 @@ func TestEventTimeUsesRetrievalWhenOnlyModifiedMetadataExists(t *testing.T) {
 	if record.Modified.Raw != "Thu, 01 Jan 2026 00:00:00 GMT" || record.Modified.Precision != "instant" || record.Modified.Timestamp == nil || *record.Modified.Timestamp != "2026-01-01T00:00:00Z" {
 		t.Fatalf("Last-Modified was not retained separately: %+v", record.Modified)
 	}
-	if _, err := time.Parse(time.RFC3339Nano, record.RetrievedAt); err != nil {
-		t.Fatalf("retrieved_at is not RFC3339: %q", record.RetrievedAt)
+	if record.RetrievedAt != "2026-07-04T03:34:56.123456789Z" {
+		t.Fatalf("retrieved_at = %q, want exact UTC retrieval time", record.RetrievedAt)
 	}
 }

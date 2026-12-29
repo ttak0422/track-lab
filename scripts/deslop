@@ -14,29 +14,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check(label, directory, *args, allow=None):
+def check(label, directory, *args):
     print(f"[{label}]", flush=True)
-    command = ["deslop-please", *args]
-    if allow and not options.all:
-        command.extend(["--allow", ROOT / allow])
-    code = subprocess.run(command, cwd=directory, check=False).returncode
+    code = subprocess.run(["deslop-please", *args], cwd=directory, check=False).returncode
     if code not in (0, 1):
         sys.exit(2)
     return code
 
 
 parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-parser.add_argument("--all", action="store_true", help="include known findings")
-options = parser.parse_args()
+parser.add_argument("--all", action="store_true", help="show all findings (already the default)")
+parser.parse_args()
 
 try:
-    status = check(
-        "Web fetcher",
-        ROOT / "tools/fetch",
-        "--lang",
-        "go",
-        allow="tools/fetch/.deslop-please.allow",
-    )
+    status = check("Web fetcher", ROOT / "tools/fetch", "--lang", "go")
     status |= check("PDF engine", ROOT / "tools/pdf-engine", "--lang", "rust")
 
     # Temporary manifests let deslop find standalone sources without changing the checkout.
@@ -59,7 +50,7 @@ try:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
 
-        status |= check("Python and JavaScript", workspace, allow=".deslop-please.allow")
+        status |= check("Python and JavaScript", workspace)
 except (OSError, subprocess.CalledProcessError) as error:
     parser.error(str(error))
 sys.exit(status)

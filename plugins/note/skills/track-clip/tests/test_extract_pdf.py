@@ -11,7 +11,6 @@ import subprocess
 import sys
 import tempfile
 import textwrap
-import time
 
 
 SCRIPT = Path(sys.argv[1]) if __name__ == "__main__" and len(sys.argv) == 2 else Path(__file__).parents[1] / "scripts" / "extract_pdf.py"
@@ -143,10 +142,10 @@ def consistency_and_timeout(directory: Path) -> None:
     tools.mkdir()
     fake = """#!/usr/bin/env python3
 import json, os, pathlib, sys, time
-marker = os.environ.get('FAKE_STARTED')
-if marker:
-    pathlib.Path(marker).touch()
-time.sleep(float(os.environ.get('FAKE_DELAY', '0')))
+if 'FAKE_REPLACE_SOURCE' in os.environ:
+    pathlib.Path(os.environ['FAKE_REPLACE_SOURCE']).write_bytes(b'%PDF-SECOND')
+if os.environ.get('FAKE_TIMEOUT'):
+    time.sleep(2)
 data = pathlib.Path(sys.argv[1]).read_bytes()
 result = {
     'engine': 'xberg 1.2.6 (native)',
@@ -161,35 +160,22 @@ print(os.environ.get('FAKE_WARNING', ''), end='', file=sys.stderr)
     path = tools / "track-pdf-engine"
     path.write_text(textwrap.dedent(fake), encoding="utf-8")
     path.chmod(0o755)
-    marker = directory / "xberg-started"
-    environment = {
-        **os.environ,
-        "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}",
-        "FAKE_DELAY": "0.3",
-        "FAKE_STARTED": str(marker),
-    }
+    environment = {**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}"}
     source = directory / "raced.pdf"
     first = b"%PDF-FIRST"
     source.write_bytes(first)
     output = directory / "raced.txt"
-    process = subprocess.Popen(
-        [sys.executable, str(SCRIPT), str(source), "--text-out", str(output), "--original-out", str(output.with_suffix('.original.pdf'))],
-        text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=environment,
-    )
-    deadline = time.monotonic() + 5
-    while not marker.exists() and time.monotonic() < deadline:
-        time.sleep(0.01)
-    assert marker.exists(), "fake Xberg did not start"
-    source.write_bytes(b"%PDF-SECOND")
-    stdout, stderr = process.communicate()
-    assert process.returncode == 0, stderr
-    metadata = json.loads(stdout)
+    # Replace the input in the engine process, after staging and before it reads its argument.
+    result = invoke(source, output, env={**environment, "FAKE_REPLACE_SOURCE": str(source)})
+    assert result.returncode == 0, result.stderr
+    assert source.read_bytes() == b"%PDF-SECOND"
+    metadata = json.loads(result.stdout)
     assert output.read_bytes() == b"first\f"
     assert metadata["source_sha256"] == hashlib.sha256(first).hexdigest()
     assert output.with_suffix(".original.pdf").read_bytes() == first
 
     timeout_output = directory / "timeout.txt"
-    result = invoke(source, timeout_output, timeout=0.05, env=environment)
+    result = invoke(source, timeout_output, timeout=0.05, env={**environment, "FAKE_TIMEOUT": "1"})
     error = json.loads(result.stderr)
     assert result.returncode == 1 and error["code"] == "timeout"
     assert not timeout_output.exists()
@@ -206,7 +192,7 @@ print(os.environ.get('FAKE_WARNING', ''), end='', file=sys.stderr)
         ("boolean-count", "FAKE_FIELDS", json.dumps({"page_count": True}), "invalid_page_count"),
     ]:
         case_output = directory / f"{name}.txt"
-        case_environment = {**environment, "FAKE_DELAY": "0", variable: value}
+        case_environment = {**environment, variable: value}
         result = invoke(source, case_output, env=case_environment)
         assert result.returncode == 1 and json.loads(result.stderr)["code"] == code
         assert not case_output.exists()

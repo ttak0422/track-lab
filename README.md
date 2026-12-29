@@ -245,8 +245,8 @@ To exercise the real CLI, populate npm's cache with `openskills@1.5.0`, then run
 Run `./scripts/deslop` to check Python, JavaScript, the Go fetcher and
 the Rust PDF engine with a Nix-pinned
 [deslop-please](https://github.com/deterministic-machines/deslop-please).
-Run `./scripts/deslop --all` to include known findings. Remove resolved
-entries from `.deslop-please.allow` at the root or in `tools/fetch/`.
+The check reports every finding and returns exit code 1 if any are present.
+`./scripts/deslop --all` gives the same result. No findings are suppressed.
 
 ### Lint
 
