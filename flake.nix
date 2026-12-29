@@ -13,6 +13,7 @@
       ];
       forAllSystems =
         f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      checklistPython = pkgs: pkgs.python3.withPackages (ps: [ ps.markdown-it-py ]);
       fetchTool =
         pkgs: name:
         let
@@ -38,7 +39,7 @@
 
         track-checklist = pkgs.writeShellApplication {
           name = "track-checklist";
-          runtimeInputs = [ (pkgs.python3.withPackages (ps: [ ps.markdown-it-py ])) ];
+          runtimeInputs = [ (checklistPython pkgs) ];
           text = ''
             exec python3 ${./tools/checklist/track_checklist.py} "$@"
           '';
@@ -234,7 +235,7 @@
             packages = self.packages.${pkgs.stdenv.hostPlatform.system};
           in
           assert packages.default == packages.track-lab;
-          pkgs.runCommand "track-lab-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          pkgs.runCommand "track-lab-check" { nativeBuildInputs = [ (checklistPython pkgs) ]; } ''
             lab=${packages.default}
             diff -r ${packages.track-lab-skills}/share/agent-skills "$lab/share/agent-skills"
             test ! -e "$lab/bin/track"
@@ -243,6 +244,7 @@
             done
 
             python3 ${./tools/checklist/test_checklist.py} "$lab/bin/track-checklist"
+            python3 ${./tools/checklist}/test_stage.py
 
             "$lab/bin/track-fetch-web" --note ${./tools/fetch/internal/web/testdata/minimal.html} > note.md
             grep -Fq 'One short paragraph' note.md

@@ -126,16 +126,36 @@ def stage(out, source, raw, revised):
     parent = out.parent.resolve(strict=True)
     if "vault" in source and parent.is_relative_to(source["vault"]):
         raise ValueError("--out must be outside the selected vault")
+    destination = parent / out.name
+
+    def check_source():
+        if Path(source["path"]).read_bytes() != raw:
+            raise ValueError("source changed while staging the copy, preview again")
+
     # Link a complete, private file without replacing even a dangling symlink.
     with NamedTemporaryFile(dir=parent) as copy:
         copy.write(revised)
         copy.flush()
-        if Path(source["path"]).read_bytes() != raw:
-            raise ValueError("source changed while staging the copy")
+        check_source()
         try:
-            os.link(copy.name, parent / out.name)
+            os.link(copy.name, destination)
         except FileExistsError:
             raise ValueError(f"{out} already exists, choose a new output file") from None
+
+        def unchanged_copy():
+            copy.seek(0)
+            return copy.read() == revised and os.path.samestat(os.fstat(copy.fileno()), destination.lstat())
+
+        # An editor can save between the first check and link(). Only
+        # withdraw our own unmodified copy in the private output directory.
+        try:
+            check_source()
+        except (OSError, ValueError):
+            if unchanged_copy():
+                destination.unlink()
+            raise
+        if not unchanged_copy():
+            raise ValueError(f"{out} output changed while staging the copy, preview again")
 
 
 def review(args, source):
