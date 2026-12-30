@@ -165,8 +165,9 @@ class Checklist(unittest.TestCase):
 
         def track(*args, body=b""):
             result = subprocess.run(
-                [binary, *args], input=body, cwd=self.root, env=self.env, capture_output=True, check=True
+                [binary, *args], input=body, cwd=self.root, env=self.env, capture_output=True, check=False
             )
+            self.assertEqual(result.returncode, 0, f"{binary} {args[0]} failed\n{result.stderr.decode()}")
             return json.loads(result.stdout)
 
         self.assertEqual(track("vault", "current")["path"], str(self.vault))

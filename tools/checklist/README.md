@@ -66,7 +66,12 @@ The token covers the selected document, its full contents, the line and the
 desired state. If any of them change, read the current source and preview again.
 An unsupported marker, an item already in the requested state or an existing
 output path also stops the command. For Track IDs, keep the copy outside the vault.
-The destination filesystem must support hard links.
+The destination filesystem must support hard links. Use a private directory
+and wait for a successful exit before opening the copy. The command checks the
+source bytes immediately before and after creating the link. If the second
+check fails, it removes the copy when the name still refers to the same file
+and its bytes are unchanged. Inspect any remaining output and preview again
+with a new path. Other programs can still edit the source after that check.
 
 ## Take the change into your editor
 
@@ -89,11 +94,13 @@ rerun `list` and verify the item. Remove the private copy when finished.
 
 ```sh
 package=$(nix build .#track-checklist --no-link --print-out-paths)
+nix build .#checks.$(nix eval --impure --raw --expr builtins.currentSystem).track-lab --no-link
 python3 tools/checklist/test_checklist.py "$package/bin/track-checklist"
 python3 tools/checklist/test_checklist.py "$package/bin/track-checklist" \
   --track "$(command -v track)"
 ```
 
-The first command after the build exercises local files and a simulated CLI.
-The second also creates a temporary vault with an isolated home, config and cache
-and exercises the supplied Track v1 binary, including `track import-dir`.
+The Nix check also exercises concurrent edits during staging. The first Python
+command exercises local files and a simulated CLI. The second creates a
+temporary vault with an isolated home, config and cache. Verify that the
+supplied Track v1 binary supports `track import-dir --help` before running it.
